@@ -1,7 +1,13 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://shaders/car.gdshader" id="1_jj78q"]
+[ext_resource type="Shader" path="res://shaders/car.gdshader" id="1_ua1hr"]
+[ext_resource type="Texture2D" path="res://assets/tex/car_detail.png" id="2_desgj"]
+[ext_resource type="Texture2D" path="res://assets/tex/car_env.png" id="3_0pctl"]
+[ext_resource type="Texture2D" path="res://assets/tex/car_ui.png" id="4_ldhfk"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_jj78q")
+shader = ExtResource("1_ua1hr")
+shader_parameter/t_env = ExtResource("3_0pctl")
+shader_parameter/t_detail = ExtResource("2_desgj")
+shader_parameter/t_ui = ExtResource("4_ldhfk")

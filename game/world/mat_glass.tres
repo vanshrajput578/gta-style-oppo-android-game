@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/car_glass.gdshader" id="1_losrp"]
+[ext_resource type="Texture2D" path="res://assets/tex/car_env.png" id="2_lmvdv"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_losrp")
+shader_parameter/t_env = ExtResource("2_lmvdv")
