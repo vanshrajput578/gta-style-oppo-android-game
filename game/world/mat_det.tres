@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/surf.gdshader" id="1_u08as"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/tex/surf_albedo.png" id="2_lbbua"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/tex/surf_nrm.png" id="3_ybb4j"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_u08as")
+shader_parameter/t_alb = ExtResource("2_lbbua")
+shader_parameter/t_nrm = ExtResource("3_ybb4j")
+shader_parameter/ground = null
+shader_parameter/dynamic_ao = null
+shader_parameter/fade_to = null

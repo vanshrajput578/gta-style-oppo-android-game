@@ -1,0 +1,33 @@
+Monsoon Mile privacy policy. Version 1.0.0, effective 26 December 2026.
+
+# In short
+
+Monsoon Mile does not collect any personal information. The game works completely offline.
+
+# What we collect
+
+Nothing. We do not collect your name, phone number, email, location, contacts, photos, device identifiers, usage statistics or any other data.
+
+# What is stored on your device
+
+Your game progress, high scores and settings are stored in the game's private storage on your device. They never leave your device. Uninstalling the game or clearing its data deletes them.
+
+# Permissions
+
+The game asks for one ordinary permission, vibration, which you can switch off in Settings. It does not request access to the internet, location, contacts, storage, camera, microphone or phone state.
+
+# Third parties
+
+The game contains no advertising, no analytics, no payment functions, no accounts and no third-party data services.
+
+# Children
+
+The game is intended for players aged 12 and over. No data is collected from anyone, including children.
+
+# Changes
+
+If a future version changes how it handles information, this policy will be updated and shown in the game before that version is used.
+
+# Contact
+
+Questions can be sent to the developer through the contact details on the game's App Market page.

@@ -1,0 +1,8 @@
+*.jks
+*.keystore
+keystore.properties
+KEEP_SAFE_SIGNING_INFO.txt
+local.properties
+.gradle/
+build/
+app/src/main/assets/

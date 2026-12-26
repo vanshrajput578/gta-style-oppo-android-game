@@ -1,0 +1,61 @@
+config_version=5
+
+[application]
+config/name="Monsoon Mile"
+config/version="1.0.0"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.035, 0.055, 0.075, 1)
+config/icon="res://assets/ui/icon.png"
+
+[autoload]
+Env="*res://scripts/env.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=6
+
+[physics]
+common/physics_ticks_per_second=60
+common/physics_interpolation=true
+3d/physics_engine="Jolt Physics"
+3d/default_gravity=14.0
+
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality.mobile=1
+lights_and_shadows/positional_shadow/atlas_size.mobile=0
+reflections/sky_reflections/roughness_layers=6
+reflections/sky_reflections/ggx_samples=16
+anti_aliasing/quality/msaa_3d=1
+textures/default_filters/anisotropic_filtering_level=2
+environment/defaults/default_clear_color=Color(0.03, 0.05, 0.07, 1)
+
+[shader_globals]
+g_wet={"type":"float","value":0.0}
+g_rain={"type":"float","value":0.0}
+g_night={"type":"float","value":0.0}
+g_wind={"type":"float","value":0.6}
+g_refl_on={"type":"float","value":0.0}
+g_flash={"type":"float","value":0.0}
+g_sea={"type":"float","value":-1.6}
+g_sun={"type":"vec3","value":Vector3(0.4, 0.6, 0.3)}
+g_suncol={"type":"color","value":Color(1, 0.9, 0.8, 1)}
+g_skycol={"type":"color","value":Color(0.5, 0.6, 0.7, 1)}
+g_fogcol={"type":"color","value":Color(0.7, 0.75, 0.8, 1)}
+g_fogsun={"type":"color","value":Color(1, 0.8, 0.6, 1)}
+g_fog={"type":"vec4","value":Vector4(0.0008, 0.0012, 0.02, 0.9)}
+g_rect={"type":"vec4","value":Vector4(-660, -470, 1500, 990)}
+g_player={"type":"vec3","value":Vector3(0, 0, 0)}
+g_noise={"type":"sampler2D","value":"res://assets/tex/noise.png"}
+g_gi={"type":"sampler2D","value":"res://assets/city/gi.png"}
+g_lamps={"type":"sampler2D","value":"res://assets/city/lamps.png"}

@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/surf.gdshader" id="1_efyvo"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/tex/surf_albedo.png" id="2_lqh47"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/tex/surf_nrm.png" id="3_5co5q"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_efyvo")
+shader_parameter/t_alb = ExtResource("2_lqh47")
+shader_parameter/t_nrm = ExtResource("3_5co5q")
+shader_parameter/ground = null
+shader_parameter/dynamic_ao = true
+shader_parameter/fade_to = null
