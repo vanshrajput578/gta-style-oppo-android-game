@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bebnq746en2pr"
+path.bptc="res://.godot/imported/joss_n.png-4cee65c798bbd17ab15f2b65edb0beed.bptc.ctex"
+path.astc="res://.godot/imported/joss_n.png-4cee65c798bbd17ab15f2b65edb0beed.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/joss_n.png"
+dest_files=["res://.godot/imported/joss_n.png-4cee65c798bbd17ab15f2b65edb0beed.bptc.ctex", "res://.godot/imported/joss_n.png-4cee65c798bbd17ab15f2b65edb0beed.astc.ctex"]
 
 [params]
 

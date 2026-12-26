@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ilf40a6i8x56"
+path.bptc="res://.godot/imported/office_m_n.png-486038a509093dbaf3a04e2c0438bbc8.bptc.ctex"
+path.astc="res://.godot/imported/office_m_n.png-486038a509093dbaf3a04e2c0438bbc8.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/office_m_n.png"
+dest_files=["res://.godot/imported/office_m_n.png-486038a509093dbaf3a04e2c0438bbc8.bptc.ctex", "res://.godot/imported/office_m_n.png-486038a509093dbaf3a04e2c0438bbc8.astc.ctex"]
 
 [params]
 

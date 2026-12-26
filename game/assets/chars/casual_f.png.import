@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbr3lm0eentkx"
-path.s3tc="res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.s3tc.ctex"
-path.etc2="res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.etc2.ctex"
+path.bptc="res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.bptc.ctex"
+path.astc="res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,7 +13,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chars/casual_f.png"
-dest_files=["res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.s3tc.ctex", "res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.etc2.ctex"]
+dest_files=["res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.bptc.ctex", "res://.godot/imported/casual_f.png-31ccb75d2de7f06f32fed288b86a21f7.astc.ctex"]
 
 [params]
 

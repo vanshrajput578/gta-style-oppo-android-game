@@ -119,7 +119,7 @@ func _fallmid(): var d={}; leg(d,"_l",-40,40,0,8); leg(d,"_r",-30,50,0,-8); arm(
 func _lying(): var d={}; leg(d,"_l",-6,10,10,14,8); leg(d,"_r",-16,30,14,-10,-10); arm(d,"_l",-14,24,52); arm(d,"_r",-30,40,64); d["head"]=V(6,24); d["rot"]=V(-88); d["pos"]=V(0,0.12,0.85); return d
 func _kneel(): var d={}; leg(d,"_l",-88,96,0,6); leg(d,"_r",6,92,30,-6); arm(d,"_l",-46,30,12); arm(d,"_r",-30,20,14); d["spine_01"]=V(26); d["spine_02"]=V(14); d["pos"]=V(0,-0.44,0.1); return d
 func _steer(k): var d=sit({},62.0,-76.0); arm(d,"_l",-54-20*k,44+18*k,-2,-6.0-10*k,-14,8); arm(d,"_r",-54+20*k,44-18*k,-2,-6.0+10*k,-14,8); d["spine_01"]=V(-8,0,3*k); d["spine_02"]=V(-3); d["head"]=V(6,14*k); return d
-const CAR_LOD=[0.0,0.021,0.046,0.105] # world size of one screen pixel at which each lighter level takes over
+const CAR_LOD=[0.0,0.009,0.026,0.070] # world size of one screen pixel at which each lighter level takes over
 func cars(src:="res://assets/models/",dst:=OUT):
 	var meta=JSON.parse_string(FileAccess.get_file_as_string(src+"vehicles.json")); var d=rd(src+"vehicles.bin"); var ms={}
 	for k in ["car","glass"]:

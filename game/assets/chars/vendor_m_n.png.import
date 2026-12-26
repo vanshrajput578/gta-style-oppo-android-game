@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://d2ytod6veh1b1"
+path.bptc="res://.godot/imported/vendor_m_n.png-54acebcbfbd4fd13aa1c49ed5722bdd3.bptc.ctex"
+path.astc="res://.godot/imported/vendor_m_n.png-54acebcbfbd4fd13aa1c49ed5722bdd3.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/vendor_m_n.png"
+dest_files=["res://.godot/imported/vendor_m_n.png-54acebcbfbd4fd13aa1c49ed5722bdd3.bptc.ctex", "res://.godot/imported/vendor_m_n.png-54acebcbfbd4fd13aa1c49ed5722bdd3.astc.ctex"]
 
 [params]
 

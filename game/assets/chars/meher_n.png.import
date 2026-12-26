@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://brmsuhrc13gih"
+path.bptc="res://.godot/imported/meher_n.png-599bfe119c7a1387f69ef6600aff52df.bptc.ctex"
+path.astc="res://.godot/imported/meher_n.png-599bfe119c7a1387f69ef6600aff52df.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/meher_n.png"
+dest_files=["res://.godot/imported/meher_n.png-599bfe119c7a1387f69ef6600aff52df.bptc.ctex", "res://.godot/imported/meher_n.png-599bfe119c7a1387f69ef6600aff52df.astc.ctex"]
 
 [params]
 

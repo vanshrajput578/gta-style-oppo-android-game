@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b333thq3lqbfu"
+path.bptc="res://.godot/imported/casual_m_n.png-981284115b4b08c5e62de4a0eafe8ee7.bptc.ctex"
+path.astc="res://.godot/imported/casual_m_n.png-981284115b4b08c5e62de4a0eafe8ee7.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/casual_m_n.png"
+dest_files=["res://.godot/imported/casual_m_n.png-981284115b4b08c5e62de4a0eafe8ee7.bptc.ctex", "res://.godot/imported/casual_m_n.png-981284115b4b08c5e62de4a0eafe8ee7.astc.ctex"]
 
 [params]
 

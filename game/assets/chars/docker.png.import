@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://drjmrxdoagu75"
-path.s3tc="res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.s3tc.ctex"
-path.etc2="res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.etc2.ctex"
+path.bptc="res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.bptc.ctex"
+path.astc="res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,7 +13,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chars/docker.png"
-dest_files=["res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.s3tc.ctex", "res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.etc2.ctex"]
+dest_files=["res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.bptc.ctex", "res://.godot/imported/docker.png-297de3b36feaf27d8045a662b11c3f96.astc.ctex"]
 
 [params]
 

@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj8w37rths4l2"
-path.s3tc="res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.s3tc.ctex"
-path.etc2="res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.etc2.ctex"
+path.bptc="res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.bptc.ctex"
+path.astc="res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,7 +13,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chars/joss.png"
-dest_files=["res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.s3tc.ctex", "res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.etc2.ctex"]
+dest_files=["res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.bptc.ctex", "res://.godot/imported/joss.png-08a2b820de0643114bc33b4024701fef.astc.ctex"]
 
 [params]
 

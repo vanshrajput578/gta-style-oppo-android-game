@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://n6552vl2ty23"
+path.bptc="res://.godot/imported/casual_f_n.png-5c62b89a63864cab06e63156e8db78e1.bptc.ctex"
+path.astc="res://.godot/imported/casual_f_n.png-5c62b89a63864cab06e63156e8db78e1.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/casual_f_n.png"
+dest_files=["res://.godot/imported/casual_f_n.png-5c62b89a63864cab06e63156e8db78e1.bptc.ctex", "res://.godot/imported/casual_f_n.png-5c62b89a63864cab06e63156e8db78e1.astc.ctex"]
 
 [params]
 

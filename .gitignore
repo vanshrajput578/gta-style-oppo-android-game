@@ -9,10 +9,3 @@ app/src/main/assets/
 
 game/.godot/
 android/app/build/
-.kotlin/
-*.apk
-*.aab
-.env*
-__pycache__/
-*.pyc
-*.blend1

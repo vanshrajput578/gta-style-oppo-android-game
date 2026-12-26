@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dnm3qv2sjybrx"
+path.bptc="res://.godot/imported/elder_f_n.png-e3160e61a2e8a112c36d4e23f1994ce2.bptc.ctex"
+path.astc="res://.godot/imported/elder_f_n.png-e3160e61a2e8a112c36d4e23f1994ce2.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/elder_f_n.png"
+dest_files=["res://.godot/imported/elder_f_n.png-e3160e61a2e8a112c36d4e23f1994ce2.bptc.ctex", "res://.godot/imported/elder_f_n.png-e3160e61a2e8a112c36d4e23f1994ce2.astc.ctex"]
 
 [params]
 

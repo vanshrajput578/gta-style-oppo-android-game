@@ -11,8 +11,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','game','assets','models'); ARG=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []; FAST='--fast' in ARG; ONLY=[a for q in ARG if not q.startswith('--') for a in q.split(',')]
 A=np.array; NQ=4
-HM=[.034,.055,.11,.26]      # longest edge next to a cut, per level
-HULL=[6000,2000,700,220]    # triangles of half a body shell before cutting
+HM=[.046,.075,.11,.26]      # longest edge next to a cut, per level
+HK=1.               # coarser cuts for very large vehicles
+HULL=[4600,1700,700,220]    # triangles of half a body shell before cutting
 # ------------------------------------------------------------------ curves and fields
 def tab(pts,s=.05,n=1600):
     """smooth curve through control points: monotone cubic, then blurred so highlights flow"""
@@ -185,7 +186,7 @@ def strip(B,A0,A1,E,code,N0=None,N1=None,**k):
     n=len(A0); V=np.concatenate([A0,A1]); T=np.concatenate([np.stack([E[:,0],E[:,1],E[:,1]+n],1),np.stack([E[:,0],E[:,1]+n,E[:,0]+n],1)]); u,t=clean2(V,T); B.add(V[u],t,code,N=None if N0 is None else unit(np.concatenate([N0,N1])[u]),ang=50,**k)
 def shell(B,f,base,regs,gaps,q,code0):
     """cut regions and shut lines into a decimated copy of the base surface and give them depth. returns region name -> (P,N,T)"""
-    P,T=decimate(*base,HULL[q]); P=proj(f,P,3); P,T=clean(P,T); P,T=cutline(P,T,lambda p:p[:,0],f); T=T[P[T].mean(1)[:,0]>0]; P[np.abs(P[:,0])<.0008,0]=0; h=HM[q]
+    P,T=decimate(*base,HULL[q]); P=proj(f,P,3); P,T=clean(P,T); P,T=cutline(P,T,lambda p:p[:,0],f); T=T[P[T].mean(1)[:,0]>0]; P[np.abs(P[:,0])<.0008,0]=0; h=HM[q]*HK
     for r in regs:
         if q>r.q: continue
         P,T=refine(P,T,r.g,r.k.get('h',h) if q==0 else h,f); P,T=cutline(P,T,r.g,f,.18 if q<2 else .28); P,T=clean(P,T)
@@ -201,12 +202,12 @@ def shell(B,f,base,regs,gaps,q,code0):
     T,kp=simplify(P,T,(lab+3)*40+pan+2+(kc==14)*7000,h*[.85,.85,.8,.7][q]); T,lab,pan,kc=T[kp],lab[kp],pan[kp],kc[kp]
     # neighbours across directed edges tell where a shut line runs
     Ed=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]); ow=np.tile(np.arange(len(T)),3); key=Ed[:,0]*10**7+Ed[:,1]; rk=Ed[:,1]*10**7+Ed[:,0]; o=np.argsort(key); j=np.searchsorted(key[o],rk); j=np.minimum(j,len(o)-1); ok=key[o][j]==rk; nb=np.where(ok,ow[o][j],-1); pn=np.where(nb>=0,pan[nb],-1); po=pan[ow]
-    w=.0026 if q==0 else .0045; bv=.0032 if q==0 else 0.
+    w=.0031 if q==0 else .0045; bv=.0032 if q==0 else 0.
     for p in np.unique(pan[pan>=0]):
         t=T[pan==p]; kk=kc[pan==p]; E=offx0(P,Ed[(po==p)&(pn>=0)&(pn!=p)]); D=P
         if len(E):
             E=E; t0=t; mp=tuck(P,np.concatenate([t,t*0+t]),E,w+bv+.004); keep=None; m=pull(P,N,E); D=P+m*(w+bv); lo=P+m*w-N*.0022
-            if q==0: strip(B,lo,D,E,0,N0=N-m*.4,N1=N,ao=.7); strip(B,P-N*.013,lo,E,3,N0=N*.4+m,N1=N*.4+m,b=1.)
+            if q==0: strip(B,lo,D,E,0,N0=N,N1=N,ao=.6); strip(B,P-N*.013,lo,E,3,N0=N*.4+m,N1=N*.4+m,b=1.)
             else: strip(B,P-N*.012,D,E,3,N0=N,N1=N,b=1.)
             tt=[]
             for v in np.unique(kk): a=tuck(P,t[kk==v],E,w+bv+.004); tt.append((v,a))
@@ -351,7 +352,7 @@ def mirror(B,q,c,sz=(.105,.07,.075),foot=None,code=0,ind=True,yaw=.12):
     if q>=3: B.box(c,(a*1.7,b*1.7,d*1.4),code,R); return
     N_=[620,240,90][q]
     def cf(p): l=(p-c)@R; return np.where(l[:,2]<-.0335,27,np.where((l[:,1]<-b*.42),3,np.where((np.abs(l[:,1]+.002)<.007)&(l[:,2]>.012)&ind,6,code)))
-    cuts=[lambda p:((p-c)@R)[:,2]+.0335,lambda p:((p-c)@R)[:,1]+b*.42]+([lambda p:np.abs(((p-c)@R)[:,1]+.002)-.007] if q==0 and ind else []); B.blob(f,c-.16,c+.16,.009 if q==0 else .016,N_,0,codef=cf,cuts=cuts if q<2 else cuts[:1],hm=.013 if q==0 else .03)
+    cuts=[lambda p:((p-c)@R)[:,2]+.0335,lambda p:((p-c)@R)[:,1]+b*.42]+([lambda p:np.abs(((p-c)@R)[:,1]+.002)-.007] if q==0 and ind else []); B.blob(f,c-.16,c+.16,.009 if q==0 else .016,N_,0,codef=cf,cuts=cuts if q<2 else cuts[:1],hm=.022 if q==0 else .04)
     if foot is not None: k=A(foot,float); B.tube([k-A([.03,0,0]),k+(c-k)*.4,c+A([-a*.35,-b*.55,0])],[.03,.022,.02],3,n=10 if q==0 else 5,flat=.6,up=(0,0,1))
 def handle(B,q,bd,z,y,code=0,L=.19):
     if q>1: return
@@ -380,7 +381,7 @@ def seat(B,q,x,y,z,w=.25,h=.62,lean=.30,head=True,mir=True,code=7):
         wd=w*(1-.18*sst(.1,h*.6,l[:,1])); b=rbox((l[:,0]*w/wd,l[:,1],l[:,2]-.035*sst(w*.5,w,dx)*(1-sst(h*.25,h*.5,l[:,1]))),(0,0,0),(w,h*.53,.055),.05); r=smin(base,b,.03)
         if head: r=np.minimum(r,rbox(((p-hd)@Rb).T,(0,0,0),(.125,.085,.045),.04))
         return r
-    cz=A([[-w-.03,-.18,-.42],[w+.03,h+.30,.50]]); o=A([x,y,z]); B.blob(f,o+cz[0],o+cz[1],.017 if q==0 else .03,1100 if q==0 else 260,code,mir=mir)
+    cz=A([[-w-.03,-.18,-.42],[w+.03,h+.30,.50]]); o=A([x,y,z]); B.blob(f,o+cz[0],o+cz[1],.017 if q==0 else .03,760 if q==0 else 200,code,mir=mir)
     if head and q==0:
         for s in(-.05,.05): B.tube([bk+up*(h-.02)+A([s,0,0]),hd-up*.05+A([s,0,0])],.007,2,n=6,mir=mir)
 def bench(B,q,y,z,w,h=.58,lean=.36,heads=(-.36,.36),code=7):
@@ -391,7 +392,7 @@ def bench(B,q,y,z,w,h=.58,lean=.36,heads=(-.36,.36),code=7):
         p=np.stack([X,Y,Z],1); l=(p-ct)@Rb; g=.010*np.exp(-((np.abs(X)-w*.33)/.018)**2); r=smin(rbox((X,Y+.0,Z),(0,y-.075,z+.18),(w,.075,.26),.05)+g,rbox((l[:,0],l[:,1],l[:,2]),(0,0,0),(w,h*.53,.065),.05)+g,.03)
         for hx in heads: r=np.minimum(r,rbox(((p-(bk+up*(h+.07)+A([hx,0,.02])))@Rb).T,(0,0,0),(.12,.06,.04),.035))
         return r
-    o=A([0,y,z]); B.blob(f,o+A([-w-.03,-.18,-.42]),o+A([w+.03,h+.22,.48]),.02 if q==0 else .035,1300 if q==0 else 300,code,mir=False)
+    o=A([0,y,z]); B.blob(f,o+A([-w-.03,-.18,-.42]),o+A([w+.03,h+.22,.48]),.02 if q==0 else .035,900 if q==0 else 240,code,mir=False)
 def steering(B,q,c,tilt=.42,r=.18):
     """right-hand drive: c is on the -x side"""
     if q>1: return
@@ -406,7 +407,7 @@ def dashboard(B,q,bd,y,z,sx,depth=.24,hg=.16,wide=None,console=True,screen=True)
         top=y+.02*sst(z,z+.2,Z)-Y; face=(z+.05*sst(y-.05,y-.32,Y)*1.-Z); d=np.maximum(np.abs(X)-w,smax(smax(-top,face,.07),np.maximum(Y*-1+y-hg*2,Z-z-depth*1.6),.03)); hood=rbox((X,Y,Z),(sx,y+.012,z+.055),(.17,.045,.085),.04); d=smin(d,hood,.03)
         if console: d=smin(d,rbox((X,Y,Z),(0,y-.30,z-.28),(.095,.10,.52),.03),.04)
         return smax(d,bd.f(X,Y,Z)+.03,.01)
-    B.blob(f,(-w,y-hg*2-.08,z-.86),(w,y+.09,z+depth*1.7),.022 if q==0 else .045,1500 if q==0 else 380,22,mir=False)
+    B.blob(f,(-w,y-hg*2-.08,z-.86),(w,y+.09,z+depth*1.7),.022 if q==0 else .045,1000 if q==0 else 300,22,mir=False)
     if q<2:
         B.box((sx,y-.012,z-.032),(.27,.085,.004),23,rx(-.25),mir=False,g=.2)
         if screen: B.box((0,y-.005,z-.018),(.235,.135,.016),22,rx(-.18),bev=.006,mir=False); q_=A([0,y-.005,z-.0275]); R=rx(-.18); B.add([q_+R@A(p) for p in((.108,-.058,0),(-.108,-.058,0),(-.108,.058,0),(.108,.058,0))],[[0,1,2],[0,2,3]],23,uv=[(0,1),(1,1),(1,0),(0,0)],mir=False,g=.8)
@@ -417,9 +418,9 @@ def liner(B,q,bd,holes,z0,z1,y0,th=.05,belt=.95,sill=None):
     """inside of the cabin: door cards, floor and headliner, with the window openings cut out"""
     if q==3: B.box((0,(y0+belt)/2,(z0+z1)/2),(bd.hw*1.5,belt-y0,z1-z0),22); return
     def f(x,y,z): return smax(np.maximum(bd.f(x,y,z)+th,np.maximum(z-z1,z0-z)),y0-y,.03)
-    P,T=snets(f,(-.03,y0-.02,z0-.05),(bd.hw+.02,bd.H+.02,z1+.05),.03); P=proj(f,P,2); P,T=decimate(P,T,[1500,500,160][q]); P=proj(f,P,2); P,T=cutline(P,T,lambda p:p[:,0]); T=T[P[T].mean(1)[:,0]>0]
+    P,T=snets(f,(-.03,y0-.02,z0-.05),(bd.hw+.02,bd.H+.02,z1+.05),.03); P=proj(f,P,2); P,T=decimate(P,T,[1000,360,140][q]); P=proj(f,P,2); P,T=cutline(P,T,lambda p:p[:,0]); T=T[P[T].mean(1)[:,0]>0]
     if q<2:
-        for g in holes: P,T=refine(P,T,g,.07 if q==0 else .14); P,T=cutline(P,T,g)
+        for g in holes: P,T=refine(P,T,g,HK*(.07 if q==0 else .14)); P,T=cutline(P,T,g)
         for yy in(belt,): P,T=cutline(P,T,lambda p:p[:,1]-yy)
     C=P[T].mean(1); k=np.ones(len(T),bool)
     for g in holes: k&=~(g(C)<0)
@@ -449,7 +450,7 @@ def spokes(style,n,rh,ro):
 def wheel(r,w,style='twin',n=5,rf=.66,steel=False,cal=0.):
     out=[]; h=w/2; rr=r*rf
     for q in range(NQ):
-        B=Buf(); nt=[64,34,20,10][q]; st=r-rr
+        B=Buf(); nt=[48,26,18,10][q]; st=r-rr
         prof=[(rr-.004,-h*.80),(rr+.004,-h*.90),(rr+st*.30,-h*1.0),(rr+st*.55,-h*1.02),(rr+st*.80,-h*.96),(r-.010,-h*.84),(r-.003,-h*.72),(r,-h*.5),(r,0),(r,h*.5),(r-.003,h*.72),(r-.010,h*.84),(rr+st*.80,h*.96),(rr+st*.55,h*1.02),(rr+st*.30,h*1.0),(rr+.004,h*.90),(rr-.004,h*.80)]
         if q==1: prof=[prof[i] for i in(0,2,4,6,8,10,12,14,16)]
         if q>=2: prof=[prof[i] for i in(0,4,6,10,12,16)]
@@ -466,7 +467,7 @@ def wheel(r,w,style='twin',n=5,rf=.66,steel=False,cal=0.):
         nr=[9,5,3][q]; R=np.linspace(0,ro-.004,nr+1)[1:]; th=np.arange(nt)*2*math.pi/nt; P=np.concatenate([[[0,0,0]],np.stack([np.zeros((nr,nt)),R[:,None]*np.cos(th),R[:,None]*np.sin(th)],2).reshape(-1,3)]); T=[(0,1+j,1+(j+1)%nt) for j in range(nt)]
         for i in range(nr-1):
             for j in range(nt): a,b=1+i*nt+j,1+i*nt+(j+1)%nt; T+=[(a,a+nt,b+nt),(a,b+nt,b)]
-        T=A(T); pg=lambda p:gf(np.hypot(p[:,1],p[:,2]),np.arctan2(p[:,2],p[:,1])); P,T=refine(P,T,pg,[.013,.026,.05][q]); P,T=cutline(P,T,pg,None,.2); P,T=clean(P,T); T=T[pg(P[T].mean(1))<0]; P,T=clean(P,T)
+        T=A(T); pg=lambda p:gf(np.hypot(p[:,1],p[:,2]),np.arctan2(p[:,2],p[:,1])); P,T=refine(P,T,pg,[.019,.034,.06][q]); P,T=cutline(P,T,pg,None,.2); P,T=clean(P,T); T=T[pg(P[T].mean(1))<0]; P,T=clean(P,T)
         ht=lambda p:(lambda R_,t:xf(R_,t)-(0 if steel or q>1 else .006*sst(-.010,-.0015,gf(R_,t))))(np.hypot(p[:,1],p[:,2]),np.arctan2(p[:,2],p[:,1])); e=.0015; N=np.ones((len(P),3)); N[:,1]=-(ht(P+A([0,e,0]))-ht(P-A([0,e,0])))/(2*e); N[:,2]=-(ht(P+A([0,0,e]))-ht(P-A([0,0,e])))/(2*e); N=unit(N); D=P.copy(); D[:,0]=ht(P); E=border(T); B.add(D,T,code,N=N,g=0.,mir=False)
         if q<2:
             k=D.copy(); k[:,0]-=.030 if not steel else .008; rim=np.hypot(P[E[:,0],1],P[E[:,0],2])<ro-.006; ee=E[rim]; n_=len(D); V=np.concatenate([D,k]); W=np.concatenate([np.stack([ee[:,1],ee[:,0],ee[:,0]+n_],1),np.stack([ee[:,1],ee[:,0]+n_,ee[:,1]+n_],1)]); u,t=clean2(V,W); B.add(V[u],t[:,::-1],code,g=.65,ang=50,mir=False)
@@ -569,11 +570,268 @@ def hatch():
         return B
     # roof spoiler is part of the shape
     finish('hatch',bd,build,wheel(.31,.195,'twin',5),980,[-.36,.42,.05],1.0,43,ww=.195,extra=.03)
-CARS=dict(hatch=hatch)
+def mir(s): return loop([(x,y,*r) for x,y,*r in s]+[(-x,y,*r) for x,y,*r in s[::-1]],8)
+def lq(ch,f,pts):
+    """drawing points given on the front (f x y), rear (r x y) or side (s z y) of the car, moved to a chart"""
+    o=[]
+    for k,a,y,*r in pts: P=cast(f,[(a,y,9.) if k=='f' else ((a,y,-9.) if k=='r' else (4.,y,a))],dict(f=(0,0,-1),r=(0,0,1),s=(-1,0,0))[k],9. if k!='s' else 4.); o.append((float(ch.uv(P)[0][0]),y,*r))
+    return o
+def rowseats(B,q,rows,w=.25,h=.62,low=False):
+    for r in rows:
+        if r[0]=='bench': bench(B,q,r[1],r[2],r[3])
+        else: seat(B,max(q,2) if low and q<3 else q,r[0],r[1],r[2],w=w,h=h)
+def car(name,bd,S,wh,mass,seat_,power,top,**meta):
+    """assemble a vehicle from its drawing S: glass, lamps, openings, shut lines, cabin and loose parts"""
+    f=bd.f; F=Chart(0,f); K=Chart(180,f); HL=Chart(S.get('hyaw',38),f); TL=Chart(S.get('tyaw',150),f); zn=S.get('znear',bd.zf-.9); zt=S.get('zfar',bd.zr+.6); near=lambda P:zn-P[:,2]; far=lambda P:P[:,2]-zt; belt=S['belt']
+    R,H,ds=glasswork(bd,S['side'],S.get('ws'),S.get('bl'),S.get('pil',()),belt=belt,tint=S.get('tint',(.35,.25,.55)))
+    regs=[wells(bd)]+list(S.get('first',[]))
+    if 'head' in S: regs.append(Reg('head',HL.sd(loop(lq(HL,f,S['head']),8),lambda P:np.maximum(near(P),.15-P[:,0])),'lamp',4,S.get('hdep',.085),dir=HL.d,lens=19,h=.022))
+    if 'tail' in S: regs.append(Reg('tail',TL.sd(loop(lq(TL,f,S['tail']),8),lambda P:np.maximum(far(P),.05-P[:,0])),'lamp',5,.045,dir=TL.d,lens=20,h=.022,ga=1.))
+    for i,(pts,dep,code,ga) in enumerate(S.get('open',[])): regs.append(Reg('open%d'%i,F.sd(mir(pts),near),'recess',code,dep,dir=(0,0,-1),ga=ga))
+    for i,(pts,dep,code) in enumerate(S.get('pods',[])): regs.append(Reg('pod%d'%i,F.sd(loop(pts),near),'recess',code,dep,dir=(0,0,-1)))
+    if 'plater' in S: regs.append(Reg('plater',K.sd(mir(S['plater']),lambda P:far(P)),'recess',0,.022,wall=0,dir=(0,0,1)))
+    if 'refl' in S: x,y=S['refl']; regs.append(Reg('refl',K.sd(loop([(-x-.09,y,.01),(-x+.09,y-.008,.01),(-x+.09,y+.02,.01),(-x-.09,y+.03,.01)]),far),code=5,depth=.003,q=1))
+    if 'diff' in S: regs.append(Reg('diff',lambda P:np.maximum(P[:,1]-S['diff']-.03*sst(.5,.8,P[:,0]),far(P)),code=3,q=2))
+    if 'lip' in S: regs.append(Reg('lip',lambda P:np.maximum(P[:,1]-S['lip'],near(P)),code=3,q=2))
+    if 'sill' in S: regs.append(Reg('sill',lambda P:np.maximum(P[:,1]-S['sill'],np.maximum(np.abs(P[:,2]-.5*(bd.wz[0]+bd.wz[1]))-.55*(bd.wz[0]-bd.wz[1]),.4-P[:,0])),code=3,q=2))
+    regs+=R
+    if 'cowl' in S: zc,yc=S['cowl']; regs.append(Reg('cowl',lambda P:np.maximum(np.maximum(P[:,2]-(zc-.17*(P[:,0]/.7)**2),zc-.25-P[:,2]),np.maximum(P[:,0]-S.get('cowlx',.70),yc-P[:,1])),code=3,q=2))
+    regs+=S.get('last',[]); gaps=[sidegap(d) for d in S.get('doors',[])]
+    if 'bonnet' in S:
+        BN=loop([(-z,x,*r) for z,x,*r in S['bonnet']]+[(-z,-x,*r) for z,x,*r in S['bonnet'][::-1]],8); yb=S.get('bony',.6); zb=S['bonnet'][1][0]-.2; gaps.append(lambda P:np.where((P[:,1]>yb)&(P[:,2]>zb),sdl(BN,-P[:,2],P[:,0]),1.))
+    if 'boot' in S: BT=mir(S['boot']); gaps.append(lambda P:np.where(P[:,1]>.4,np.maximum(sdl(BT,P[:,0],P[:,1]),P[:,2]-S.get('bootz',-1.3)),1.))
+    gaps+=S.get('gaps',[])
+    for z,y in S.get('bump',[]): sg=1 if z>0 else -1; gaps.append(sidegap([(sg*(abs(z)-.0),y),(sg*(abs(z)+.18),y+.06,.05),(sg*(abs(z)+.32),y+.09),(sg*9,y+.09),(sg*9,0),(sg*abs(z),0)],lambda P,sg=sg:.4-sg*P[:,2]))
+    base=prep(bd,S.get('h',.016)); uc0=undercode(bd); cf=S.get('codef'); uc=(lambda C:cf(C,uc0(C))) if cf else uc0
+    pl=[cast(f,[(0,y,9. if d>0 else -9.)],(0,0,-d),9.)[0]+A([0,0,-d*o]) for y,d,o in((S['plf'],1,.002),(S['plr'],-1,S.get('plo',.02)))]
+    def build(q):
+        B=Buf(); shell(B,f,base,regs,gaps,q,uc); L=S['cabin']; liner(B,q,bd,H,L[0],L[1],L[2],belt=belt+.005)
+        if 'dash' in S: dashboard(B,q,bd,*S['dash'],seat_[0],**S.get('dashk',{})); steering(B,q,S['steer'],**S.get('steerk',{}))
+        rowseats(B,q,S.get('seats',[]))
+        if 'mirror' in S: mirror(B,q,*S['mirror'],**S.get('mirrork',{}))
+        for z,y in S.get('handles',[]): handle(B,q,bd,z,y,S.get('hcode',0))
+        if 'fin' in S: fin(B,q,S['fin'])
+        underside(B,q,bd,S.get('uy',.19),bd.zr+.15,bd.zf-.35)
+        for x,y,z in S.get('exh',[]): exhaust(B,q,x,y,z,r=S.get('exr',.032))
+        if q<3: plate(B,pl[0],(0,.06,1)); plate(B,pl[1],(0,.04,-1))
+        if 'wip' in S: wipers(B,q,bd,F,S['wip'])
+        if q<2:
+            n=20 if q==0 else 9
+            for p,r in S.get('proj',[]): projector(B,HL,lq(HL,f,[p])[0][:2],r,.03,n)
+            for p,r in S.get('fogs',[]): projector(B,F,p,r,.024,n)
+            for ch,k,ins,r,code in((HL,'drl',.012,.0065,26),(HL,'hind',.02,.008,6),(TL,'strips',.012,.0085,5),(TL,'tind',.022,.012,6)):
+                for pts in S.get(k,[]): pipe(B,ch,[p[:2] for p in lq(ch,f,pts)],ins,r,code,n=8 if q==0 else 5)
+        for y,x,h,ins,code in S.get('bars',[]):
+            if q<2: bars(B,bd,[y],lambda _:x,q,h=h,dep=.02,inset=ins,code=code,z=1)
+        if 'chr' in S and q<3: y,x=S['chr']; z=cast(f,[(0,y,-9)],(0,0,1),9.)[0][2]; B.box((0,y,z-.003),(x*2,.018,.022),2,bev=.006 if q<2 else 0,mir=False)
+        if 'extra' in S: S['extra'](B,q)
+        return B
+    finish(name,bd,build,wh,mass,seat_,power,top,ww=bd.ww,extra=S.get('extrah',0.),**meta)
+SEC=[(-.70,.085),(-.62,.045),(-.52,.020),(-.42,.016),(-.30,.020),(-.18,.018),(-.08,.006),(0,0),(.06,.004),(.2,.03),(.4,.09)]
+def rail(bd,x,zs,h):
+    P=cast(bd.f,[(x,4.,z) for z in zs],(0,-1,0)); P[1:-1,1]+=h; P[0,1]-=.01; P[-1,1]-=.01; return P
+def lightbar(B,q,y,z,w=1.16):
+    B.box((0,y,z),(w*.9,.03,.20),3,bev=.01 if q<2 else 0,mir=False); [B.box((s*w*.29,y+.06,z),(w*.40,.085,.23),10 if s<0 else 11,bev=.03 if q<2 else 0,mir=False) for s in(-1,1)]; B.box((0,y+.055,z),(w*.17,.07,.20),4,bev=.015 if q<2 else 0,mir=False)
+    if q<2: [B.box((s*w*.44,y-.03,z),(.05,.06,.10),3,mir=False) for s in(-1,1)]
+def sedan(name='sedan',police=False,taxi=False):
+    bd=Body(W=1.78,H=1.455,hw=.89,zf=2.21,zr=-2.21,wz=(1.36,-1.34),wr=.325,ww=.205,Ra=.366,tx=.775,flare=.016,yb=.96,lean=.40,
+        plan=[(-2.25,.81),(-1.9,.855),(-1.34,.882),(-.4,.888),(.5,.886),(1.36,.876),(1.8,.83),(2.25,.73)],crease=[(-2.25,.915),(-1.3,.895),(0,.855),(1.2,.82),(1.8,.785),(2.25,.73)],sec=SEC,
+        nose=[(.10,.17),(.20,.075),(.28,.03),(.38,.006),(.50,.0),(.60,.012),(.68,.04),(.76,.09),(.84,.19),(.95,.36)],nbow=.27,tail=[(.10,.22),(.24,.09),(.34,.02),(.46,.0),(.58,.004),(.68,.030),(.85,.05),(1.0,.075),(1.1,.11)],tbow=.13,
+        deck=[(-2.25,1.03),(-2.12,1.035),(-1.6,1.045),(-1,1.05),(.8,1.01),(1.12,.965),(1.5,.915),(1.85,.84),(2.08,.76),(2.25,.67)],dcrown=.045,dcrown4=.03,
+        ghw=[(-1.9,.66),(-1.3,.755),(-.5,.812),(.3,.812),(.9,.775),(1.2,.74)],screen=[(.90,1.27),(1.0,1.10),(1.2,.77),(1.36,.45),(1.46,.18)],wbow=.15,back=[(.90,-2.06),(1.02,-1.80),(1.2,-1.42),(1.34,-1.06),(1.46,-.66)],bbow=.14,bn=.5,
+        roof=[(-1.7,1.27),(-1.0,1.385),(-.4,1.445),(0,1.455),(.4,1.42),(.9,1.33)],sill=[(-2.25,.31),(-1.8,.225),(-1,.19),(1,.19),(1.8,.21),(2.25,.23)],
+        dmods=[lambda x,z:.010*bump(x,-.1,.50+.10*np.clip((2.0-z)/.8,0,1),.018)*sst(2.10,1.85,z)*sst(.6,.9,z)],smods=[lambda y,z:-.012*np.exp(-((y-.72-.02*z)/.055)**2)*bump(z,-1.0,1.0,.25),lambda y,z:.012*np.exp(-((y-.37+.03*z)/.035)**2)*bump(z,-.85,.85,.12),cup(.08,.825),cup(-.86,.845)],arms=(.25,-.75))
+    st=[]
+    if police: st=[Reg('band',lambda P:np.maximum(np.maximum(np.abs(P[:,1]-.60-.0*P[:,2])-.095,np.abs(P[:,2])-1.90),.5-P[:,0]),code=12,panel=True,q=3)]
+    if taxi: st=[Reg('band',lambda P:np.maximum(np.maximum(np.minimum(np.abs(P[:,1]-.70)-.022,np.abs(P[:,1]-.635)-.012),np.abs(P[:,2])-1.90),.5-P[:,0]),code=12,panel=True,q=1)]
+    def extra(B,q):
+        if police:
+            lightbar(B,q,1.49,-.05)
+            if q<2: # push bar
+                for s in(-1,1): B.tube([(s*.26,.30,2.20),(s*.26,.36,2.30),(s*.26,.70,2.30),(s*.22,.76,2.22)],.024,3,n=8,mir=False)
+                [B.tube([(-.40,y,2.30),(.40,y,2.30)],.022,3,n=8,mir=False) for y in(.42,.64)]
+            if q<2: B.tube([(.5,1.43,-1.0),(.5,1.62,-1.35)],[.006,.002],3,n=5,mir=False)
+        if taxi: B.box((0,1.535,-.10),(.44,.13,.15),26,bev=.03 if q<2 else 0,mir=False,g=.5); B.box((0,1.465,-.10),(.47,.03,.18),3,mir=False); [B.add([(-s*.17,1.49,-.10+s*.0765),(s*.17,1.49,-.10+s*.0765),(s*.17,1.58,-.10+s*.0765),(-s*.17,1.58,-.10+s*.0765)],[[0,1,2],[0,2,3]],9,N=A([[0,0,s*1.]]*4),uv=[(0,1),(1,1),(1,0),(0,0)],mir=False,g=2.) for s in(-1,1)] if q<3 else 0
+    S=dict(belt=.965,side=[[(.88,.985,.02),(.82,1.05,.02),(.34,1.318,.06),(-.20,1.352,.2),(-.72,1.335,.12),(-1.08,1.235,.08),(-1.40,1.085,.03),(-1.32,1.045,.03),(-.3,1.005,.3)]],ws=[(0,1.005),(.62,1.015,.05),(.505,1.345,.06),(0,1.378)],bl=[(0,1.085),(.60,1.095,.05),(.50,1.32,.05),(0,1.35)],pil=[(-.175,-.085,-.03),(-1.055,-1.02,-.12)],
+        head=[('f',.40,.655,.02),('f',.40,.72,.02),('f',.64,.775,.10),('s',1.62,.815,.015),('s',1.70,.75,.05),('s',1.86,.675,.05)],proj=[(('f',.62,.722),.036),(('f',.735,.738),.030)],drl=[[('f',.43,.70),('f',.60,.678),('s',1.90,.70),('s',1.76,.755)]],hind=[[('s',1.76,.775),('s',1.68,.795)]],
+        tail=[('s',-1.74,.945,.015),('s',-1.84,.83,.05),('s',-1.98,.765,.04),('r',.47,.775,.03),('r',.45,.87,.03),('r',.55,.965,.05)],strips=[[('s',-1.86,.92),('s',-1.92,.84),('r',.74,.80),('r',.50,.80)],[('r',.57,.93),('r',.70,.925),('s',-1.98,.90)]],tind=[[('r',.52,.865),('r',.74,.865)]],
+        open=[([(0,.545),(.33,.55,.02),(.385,.635,.03),(.355,.715,.03),(0,.728)],.045,18,0.),([(0,.245),(.52,.25,.03),(.60,.31,.03),(.52,.415,.05),(0,.42)],.06,18,1.)],bars=[(.594,.355,.010,.006,2),(.636,.372,.010,.006,2),(.678,.362,.010,.006,2),(.33,.56,.012,.02,17)],
+        pods=[([(.655,.30,.03),(.80,.33,.03),(.79,.455,.03),(.615,.415,.03)],.05,3)],fogs=[((.715,.375),.03)],plater=[(0,.70),(.30,.70,.03),(.32,.83,.03),(0,.83)],refl=(.66,.45),diff=.38,lip=.235,sill=.262,cowl=(1.155,.94),
+        bonnet=[(1.165,0),(.985,.73,.03),(1.66,.70,.3),(1.92,.55,.10),(2.035,0)],bootz=-1.83,boot=[(0,.655),(.60,.655,.05),(.655,.95,.05),(.655,1.6),(0,1.6)],bump=[(1.52,.62),(-1.50,.64)],
+        doors=[[(1.03,.29,.05),(1.05,.62,.2),(.99,.95,.1),(.89,1.03,.05),(.34,1.365,.08),(-.135,1.39,.02),(-.13,.98,.05),(-.125,.29,.05)],[(-.06,.29,.05),(-.06,1.39,.02),(-.72,1.37,.08),(-1.07,1.26,.08),(-1.13,1.06,.1),(-1.10,.88,.12),(-.95,.64,.12),(-.90,.29,.05)]],
+        cabin=(-1.72,1.05,.27),dash=(.965,.84),steer=(-.36,.88,.53),seats=[(.36,.50,.03),('bench',.50,-.86,.62)],mirror=((.965,1.025,.80),),mirrork=dict(foot=(.82,.985,.86)),handles=[(.08,.83),(-.86,.85)],fin=(0,1.422,-.98),exh=[(-.55,.295,-2.16)],plf=.475,plr=.765,wip=[((-.54,1.02),13,.54),((.08,1.01),11,.47)],chr=None,first=[],last=st,extra=extra); S.pop('chr')
+    car(name,bd,S,wheel(.325,.205,'multi' if not (police or taxi) else 'five',10 if not (police or taxi) else 5,steel=taxi),1280,[-.36,.44,.10],1.35 if police else 1.05,58 if police else 46)
+def coupe():
+    bd=Body(W=1.90,H=1.245,hw=.95,zf=2.2,zr=-2.2,wz=(1.36,-1.30),wr=.345,ww=.25,Ra=.380,tx=.815,flare=.026,yb=.87,lean=.50,y0=.07,xin=.20,
+        plan=[(-2.25,.87),(-1.8,.925),(-1.3,.940),(-.5,.915),(.3,.905),(1.36,.932),(1.8,.88),(2.25,.77)],crease=[(-2.25,.875),(-1.3,.85),(-.3,.775),(.6,.745),(1.4,.765),(2.0,.67),(2.25,.60)],
+        sec=[(-.64,.085),(-.56,.05),(-.47,.026),(-.38,.020),(-.28,.028),(-.17,.026),(-.07,.008),(0,0),(.06,.004),(.2,.03),(.4,.09)],
+        nose=[(.08,.14),(.14,.055),(.2,.015),(.3,.0),(.40,.008),(.48,.04),(.56,.105),(.64,.21),(.8,.46)],nbow=.30,tail=[(.08,.26),(.25,.10),(.36,.03),(.48,.0),(.6,.008),(.72,.035),(.84,.06),(1.0,.10)],tbow=.12,
+        deck=[(-2.25,.965),(-2.05,.965),(-1.6,.955),(-1,.94),(.5,.875),(.92,.86),(1.36,.835),(1.7,.745),(2.0,.62),(2.25,.52)],dcrown=.02,dcrown4=.02,
+        ghw=[(-2.0,.62),(-1.3,.735),(-.6,.80),(.2,.80),(.8,.745),(1.0,.71)],screen=[(.80,1.24),(.9,1.02),(1.05,.68),(1.18,.31),(1.25,.0)],wbow=.17,wn=.42,back=[(.84,-2.02),(.95,-1.74),(1.08,-1.34),(1.18,-.92),(1.25,-.45)],bbow=.12,bn=.34,
+        roof=[(-1.8,1.02),(-1.0,1.165),(-.5,1.225),(-.1,1.242),(.3,1.21),(.8,1.11)],sill=[(-2.25,.29),(-1.8,.20),(-1,.145),(1,.145),(1.8,.145),(2.25,.15)],rcrown=.04,gr=dict(ws=.09,rail=.11,hd=.14,bk=.12,cp=.16),
+        dmods=[lambda x,z:.016*bump(x,-.1,.36+.16*np.clip((1.95-z)/.9,0,1),.03)*sst(2.0,1.7,z)*sst(.7,.95,z)],smods=[lambda y,z:-.022*np.exp(-((y-.56-.05*z)/.07)**2)*bump(z,-.75,.85,.3),lambda y,z:.016*np.exp(-((y-.27)/.04)**2)*bump(z,-.75,.80,.12)],arms=(.10,))
+    strp=Reg('strp',lambda P:np.maximum(np.abs(P[:,0]-.155)-.085,.50-P[:,1]),code=12,panel=True,q=3)
+    def extra(B,q):
+        P=[(x,1.045-.012*(x/.8)**2,-2.06+.05*(x/.8)**2) for x in np.linspace(-.80,.80,13 if q==0 else 5)]; B.tube(P,.135,0,n=14 if q==0 else 6,flat=.13,up=(0,1,-.12),mir=False)
+        for s in(-1,1): B.box((s*.62,.99,-2.03),(.028,.11,.12),3,bev=.008 if q==0 else 0,mir=False)
+        if q<2: # splitter and diffuser fins
+            [B.box((x,.275,-2.04),(.012,.09,.20),3,mir=False) for x in(-.40,-.15,.15,.40)]
+    S=dict(belt=.885,side=[[(.68,.905,.02),(.62,.95,.02),(.22,1.12,.05),(-.25,1.152,.2),(-.65,1.122,.1),(-.98,1.03,.06),(-1.16,.965,.02),(-.4,.912,.3)]],ws=[(0,.905),(.62,.91,.05),(.47,1.150,.06),(0,1.178)],bl=[(0,.99),(.52,.995,.05),(.42,1.13,.05),(0,1.15)],tint=(.42,.28,.6),
+        head=[('f',.46,.50,.02),('f',.46,.545,.02),('s',1.58,.685,.02),('s',1.66,.62,.05),('s',1.88,.535,.05)],proj=[(('f',.66,.545),.028),(('f',.76,.558),.024)],drl=[[('f',.49,.515),('f',.70,.522),('s',1.80,.575),('s',1.66,.655)]],hind=[[('s',1.74,.65),('s',1.68,.665)]],hdep=.07,
+        tail=[('s',-1.80,.865,.02),('s',-1.92,.785,.03),('r',.12,.775,.02),('r',.12,.845,.02),('r',.70,.875,.05)],strips=[[('r',.16,.825),('r',.72,.848),('s',-1.96,.845)],[('r',.16,.795),('r',.74,.805)]],tind=[],
+        open=[([(0,.19),(.52,.195,.03),(.60,.27,.03),(.50,.41,.05),(0,.425)],.07,18,1.)],bars=[(.30,.56,.012,.02,17)],pods=[([(.67,.21,.02),(.83,.25,.03),(.82,.41,.03),(.64,.37,.04)],.07,18)],plater=[(0,.50),(.32,.50,.03),(.34,.64,.03),(0,.64)],refl=(.74,.40),diff=.36,lip=.175,sill=.21,cowl=(1.09,.82),
+        bonnet=[(1.10,0),(.93,.72,.03),(1.62,.70,.3),(1.90,.48,.12),(1.99,0)],bony=.5,bootz=-1.78,boot=[(0,.655),(.66,.655,.05),(.70,.85,.05),(.70,1.5),(0,1.5)],bump=[(1.55,.52),(-1.48,.60)],
+        doors=[[(.86,.235,.05),(.90,.5,.2),(.84,.82,.1),(.72,.95,.05),(.24,1.165,.08),(-.42,1.185,.05),(-.66,1.02,.1),(-.70,.75,.15),(-.62,.235,.05)]],
+        cabin=(-1.45,.88,.20),dash=(.84,.62),steer=(-.38,.73,.22),steerk=dict(tilt=.30),dashk=dict(hg=.13),seats=[(.38,.36,-.36)],mirror=((.985,.93,.60),(.10,.06,.075)),mirrork=dict(foot=(.80,.895,.66),code=17),handles=[(-.50,.735)],exh=[(x,.30,-2.12) for x in(-.60,-.50,.50,.60)],exr=.04,plf=.20,plr=.57,uy=.15,wip=[((-.52,.92),9,.56),((.08,.912),8,.48)],last=[strp],extra=extra)
+    car('coupe',bd,S,wheel(.345,.25,'twin',5,rf=.74),1340,[-.38,.32,-.30],2.0,70)
+def suv():
+    bd=Body(W=1.90,H=1.72,hw=.95,zf=2.28,zr=-2.28,wz=(1.42,-1.38),wr=.39,ww=.25,Ra=.435,tx=.81,flare=.022,yb=1.12,lean=.27,y0=.22,xin=.20,
+        plan=[(-2.3,.875),(-1.9,.915),(-1.38,.936),(-.4,.94),(.5,.94),(1.42,.932),(1.9,.89),(2.3,.80)],crease=[(-2.3,1.075),(-1.2,1.06),(0,1.03),(1.2,1.01),(1.9,.97),(2.3,.91)],sec=[(-.82,.09),(-.72,.05),(-.60,.022),(-.45,.016),(-.30,.02),(-.16,.018),(-.07,.006),(0,0),(.06,.004),(.2,.03),(.4,.09)],
+        nose=[(.2,.16),(.32,.07),(.40,.03),(.52,.0),(.66,.0),(.80,.015),(.92,.045),(1.0,.10),(1.1,.22)],nbow=.24,tail=[(.2,.2),(.36,.07),(.46,.01),(.6,.0),(.74,.015),(.9,.035),(1.1,.055),(1.7,.10)],tbow=.09,
+        deck=[(-2.3,1.17),(.8,1.18),(1.1,1.150),(1.5,1.11),(1.9,1.04),(2.15,.96),(2.3,.87)],ghw=[(-2.3,.80),(-1.8,.838),(-1,.868),(.3,.868),(.9,.835),(1.2,.80)],screen=[(1.06,1.30),(1.15,1.16),(1.4,.80),(1.6,.48),(1.72,.25)],wbow=.13,wn=.58,back=[(1.06,-2.20),(1.2,-2.15),(1.45,-2.03),(1.62,-1.90),(1.72,-1.74)],bbow=.08,bn=.93,
+        roof=[(-2.2,1.625),(-1.5,1.685),(-.6,1.715),(.1,1.705),(.5,1.66),(1.0,1.56)],sill=[(-2.3,.42),(-1.8,.33),(-1,.29),(1,.29),(1.8,.31),(2.3,.35)],dmods=[lambda x,z:.014*bump(x,-.1,.52+.10*np.clip((2.0-z)/.8,0,1),.02)*sst(2.18,1.9,z)*sst(.7,1.,z)],smods=[lambda y,z:-.012*np.exp(-((y-.86-.02*z)/.06)**2)*bump(z,-1.0,1.0,.25),cup(.10,.985),cup(-.86,1.0)],arms=(.25,-.75))
+    clad=Reg('clad',lambda P:np.maximum(np.minimum(np.min([np.hypot(P[:,2]-z,P[:,1]-.394) for z in bd.wz],0)-bd.Ra-.055,np.maximum(P[:,1]-.44,np.abs(P[:,2]-.02)-1.1)),.5-P[:,0]),code=3,depth=.0,q=2)
+    def extra(B,q):
+        n=8 if q==0 else 5
+        if q<3: B.tube(rail(bd,.62,[.38,.26,-.2,-.7,-1.2,-1.55,-1.68],.045),.017,2,n=n)
+    S=dict(belt=1.125,side=[[(.94,1.145,.02),(.88,1.21,.02),(.42,1.55,.06),(-.1,1.60,.2),(-1.2,1.59,.15),(-1.70,1.53,.08),(-1.86,1.30,.06),(-1.80,1.20,.05),(-.3,1.165,.3)]],ws=[(0,1.17),(.66,1.18,.05),(.56,1.59,.06),(0,1.625)],bl=[(0,1.20),(.65,1.21,.06),(.57,1.545,.06),(0,1.58)],pil=[(-.13,-.04,-.02),(-1.14,-1.07,-.03)],
+        head=[('f',.50,.82,.02),('f',.50,.915,.02),('f',.70,.94,.06),('s',1.80,.965,.02),('s',1.86,.86,.05),('s',1.98,.82,.04)],proj=[(('f',.65,.875),.042),(('f',.775,.885),.034)],drl=[[('f',.53,.90),('f',.53,.838),('f',.74,.838),('s',1.96,.85)]],hind=[[('s',1.95,.93),('s',1.88,.94)]],hyaw=35,
+        tail=[('s',-1.98,1.10,.03),('s',-2.02,.88,.04),('r',.64,.86,.04),('r',.62,1.10,.04)],strips=[[('r',.66,1.07),('r',.66,.89),('r',.80,.885)],[('r',.72,1.07),('r',.82,1.06)]],tind=[[('r',.73,.97),('r',.82,.97)]],
+        open=[([(0,.70),(.38,.705,.03),(.455,.80,.03),(.43,.925,.04),(0,.935)],.05,18,0.),([(0,.40),(.58,.405,.03),(.66,.47,.03),(.58,.56,.05),(0,.565)],.06,18,1.)],bars=[(.76,.40,.018,.004,2),(.815,.43,.018,.004,2),(.87,.42,.018,.004,2)],pods=[([(.70,.45,.03),(.84,.47,.03),(.83,.60,.03),(.68,.57,.03)],.05,3)],fogs=[((.76,.525),.034)],
+        plater=[(0,.80),(.30,.80,.03),(.33,.95,.03),(0,.95)],refl=(.70,.56),diff=.52,lip=.40,cowl=(1.17,1.09),bony=.8,bonnet=[(1.20,0),(1.01,.76,.03),(1.70,.74,.3),(2.0,.60,.10),(2.10,0)],boot=[(0,.74),(.62,.74,.06),(.70,1.10,.05),(.66,1.30,.06),(.57,1.62,.06),(0,1.62)],bump=[(1.64,.72),(-1.60,.74)],
+        doors=[[(1.0,.40,.05),(1.0,.78,.2),(1.0,1.1,.1),(.92,1.2,.05),(.43,1.605,.08),(-.09,1.64,.02),(-.085,.40,.05)],[(-.02,.40,.05),(-.02,1.64,.02),(-1.02,1.63,.08),(-1.19,1.5,.1),(-1.19,1.2,.1),(-1.12,.98,.12),(-.93,.78,.1),(-.88,.40,.05)]],
+        cabin=(-2.05,1.05,.38),dash=(1.13,.86),steer=(-.40,1.03,.60),steerk=dict(tilt=.5),seats=[(.40,.64,.13),('bench',.64,-.82,.66)],mirror=((1.03,1.185,.86),(.105,.085,.075)),mirrork=dict(foot=(.88,1.14,.92)),handles=[(.10,.99),(-.86,1.005)],fin=(0,1.685,-1.55),exh=[(-.62,.40,-2.22)],plf=.635,plr=.875,uy=.29,wip=[((-.55,1.185),12,.56),((.08,1.175),11,.48)],first=[clad],extra=extra,extrah=.06)
+    car('suv',bd,S,wheel(.39,.25,'six',6,rf=.68),1750,[-.40,.58,.20],1.2,47)
+def pickup():
+    bx=lambda x,y,z:rbox((x,y,z),(0,1.42,-1.555),(.785,.55,.865),.05)
+    bd=Body(W=1.90,H=1.755,hw=.95,zf=2.5,zr=-2.5,wz=(1.52,-1.52),wr=.39,ww=.24,Ra=.435,tx=.80,flare=.022,yb=1.11,lean=.26,y0=.24,xin=.17,
+        plan=[(-2.52,.905),(-2.2,.93),(-1.52,.938),(-.4,.94),(.5,.94),(1.52,.932),(2.1,.885),(2.52,.80)],crease=[(-2.52,1.03),(-1.2,1.03),(0,1.02),(1.4,1.0),(2.1,.96),(2.52,.90)],sec=[(-.82,.09),(-.72,.05),(-.60,.022),(-.45,.016),(-.30,.02),(-.16,.018),(-.07,.006),(0,0),(.06,.004),(.2,.012),(.4,.05)],ck=.10,
+        nose=[(.2,.16),(.32,.07),(.40,.03),(.52,.0),(.66,.0),(.80,.012),(.92,.04),(1.0,.10),(1.1,.22)],nbow=.22,tail=[(.2,.12),(.40,.05),(.50,.0),(.64,.0),(.72,.03),(1.2,.035)],tbow=.03,tpow=6,rrc=.10,
+        deck=[(-2.52,1.17),(-.5,1.17),(1.0,1.17),(1.35,1.14),(1.7,1.10),(2.1,1.03),(2.35,.95),(2.52,.86)],dcrown=.02,dcrown4=.02,rdeck=.05,ghw=[(-.8,.85),(0,.862),(.6,.858),(1.2,.825),(1.4,.80)],screen=[(1.04,1.52),(1.15,1.33),(1.4,.97),(1.6,.65),(1.75,.40)],wbow=.13,wn=.58,back=[(1.0,-.645),(1.4,-.62),(1.75,-.54)],bbow=.02,bn=.97,
+        roof=[(-.8,1.725),(-.2,1.752),(.2,1.75),(.6,1.70),(1.1,1.60)],sill=[(-2.52,.50),(-2,.38),(-1,.32),(1,.32),(2,.34),(2.52,.40)],mods=[lambda v,x,y,z:smax(v,-bx(x,y,z),.02)],smods=[lambda y,z:-.012*np.exp(-((y-.86-.01*z)/.06)**2)*bump(z,-1.0,1.0,.25),cup(-.18,.97)],arms=(.35,),zbl=-.3)
+    def extra(B,q):
+        n=10 if q==0 else 5
+        B.tube([(.70,1.16,-.80),(.665,1.50,-.80),(.60,1.72,-.80),(.52,1.79,-.80),(0,1.80,-.80)][:5 if q<3 else 4],.03,2,n=n); 
+        if q<2: B.tube([(.665,1.50,-.80),(.71,1.17,-1.35)],.025,2,n=n); B.tube([(-.65,1.36,-.80),(.65,1.36,-.80)],.018,2,n=n,mir=False); [B.box((x,.885,-1.555),(.05,.014,1.62),3,mir=False) for x in np.linspace(-.66,.66,9)]; B.tube([(-.78,.50,-2.60),(-.6,.50,-2.62),(.6,.50,-2.62),(.78,.50,-2.60)],.055,2,n=n,mir=False); [B.box((x,.52,-2.52),(.06,.08,.2),3,mir=False) for x in(-.4,.4)]
+    tg=lambda P:np.where((P[:,2]<-2.35)&(P[:,1]>.55),np.maximum(np.abs(P[:,0])-.70,.69-P[:,1]),1.); bed=lambda P:np.maximum(np.abs(P[:,2]+3.68)-3.0,.05-P[:,0])
+    S=dict(belt=1.12,side=[[(1.08,1.145,.02),(1.02,1.21,.02),(.57,1.55,.06),(.1,1.625,.2),(-.36,1.615,.05),(-.40,1.17,.04)]],ws=[(0,1.17),(.66,1.18,.05),(.56,1.62,.06),(0,1.655)],bl=[(0,1.24),(.62,1.24,.05),(.54,1.60,.05),(0,1.62)],
+        head=[('f',.52,.80,.02),('f',.52,.93,.02),('s',2.02,.95,.03),('s',2.08,.82,.04)],proj=[(('f',.65,.868),.045),(('f',.78,.872),.036)],drl=[[('f',.55,.815),('f',.76,.815),('s',2.12,.85)]],hind=[[('s',2.12,.92),('s',2.08,.925)]],hyaw=30,
+        tail=[('s',-2.38,1.10,.02),('s',-2.38,.76,.02),('r',.755,.75,.02),('r',.755,1.10,.02)],tyaw=160,strips=[[('r',.79,1.07),('r',.79,.80)],[('r',.84,1.07),('r',.84,.94)]],tind=[[('r',.84,.90),('r',.84,.84)]],
+        open=[([(0,.70),(.42,.70,.03),(.48,.80,.03),(.46,.935,.04),(0,.94)],.05,18,0.),([(0,.42),(.58,.42,.03),(.64,.48,.03),(.58,.56,.05),(0,.565)],.06,18,1.)],bars=[(.82,.455,.05,.0,2)],pods=[([(.70,.47,.03),(.83,.49,.03),(.82,.60,.03),(.68,.58,.03)],.05,3)],fogs=[((.755,.54),.032)],lip=.42,sill=.40,cowl=(1.35,1.09),bony=.8,bonnet=[(1.375,0),(1.18,.77,.03),(1.9,.74,.3),(2.2,.60,.10),(2.31,0)],bump=[(1.74,.70)],gaps=[tg,bed],
+        doors=[[(1.04,.42,.05),(1.10,.80,.1),(1.13,1.1,.1),(1.05,1.2,.05),(.58,1.61,.08),(.1,1.67,.1),(-.43,1.665,.05),(-.45,.42,.05)]],last=[Reg('bedin',lambda P:np.maximum(bx(*P.T)-.03,P[:,1]-1.150),code=3,q=3)],cabin=(-.55,1.18,.40),dash=(1.12,1.0),steer=(-.40,1.03,.72),steerk=dict(tilt=.5),seats=[(.40,.64,.23)],mirror=((1.03,1.19,.99),(.10,.10,.07)),mirrork=dict(foot=(.88,1.14,1.05),code=3),handles=[(-.18,.975)],hcode=3,exh=[(-.70,.40,-2.42)],plf=.635,plr=.585,plo=-.10,uy=.32,wip=[((-.55,1.185),12,.56),((.08,1.175),11,.48)],extra=extra,extrah=.05)
+    S['plr']=.60; car('pickup',bd,S,wheel(.39,.24,'six',6,rf=.64),1700,[-.40,.58,.30],1.1,42)
+def van(name='van',amb=False):
+    bd=Body(W=1.88,H=2.14,hw=.94,zf=2.35,zr=-2.35,wz=(1.45,-1.45),wr=.345,ww=.21,Ra=.388,tx=.80,flare=.018,yb=1.10,lean=.085,y0=.20,gbulge=.02,
+        plan=[(-2.38,.895),(-2.0,.92),(-1.4,.932),(0,.932),(1.0,.93),(1.5,.92),(2.0,.86),(2.38,.77)],crease=[(-2.38,1.0),(0,.985),(1.2,.97),(1.9,.93),(2.38,.86)],ck=.08,sec=[(-.76,.09),(-.68,.05),(-.58,.022),(-.44,.016),(-.30,.02),(-.16,.018),(-.07,.006),(0,0),(.06,.004),(.2,.008),(.4,.03)],
+        nose=[(.2,.14),(.30,.06),(.38,.02),(.5,.0),(.62,.0),(.74,.02),(.84,.06),(.94,.14),(1.04,.28)],nbow=.24,tail=[(.2,.12),(.34,.05),(.44,.0),(.58,.0),(.66,.03),(1.2,.035)],tbow=.05,tpow=5,rrc=.14,
+        deck=[(-2.38,1.25),(1.3,1.25),(1.65,1.14),(1.95,1.04),(2.18,.93),(2.38,.80)],rdeck=.10,ghw=[(-2.38,.885),(-1.8,.91),(0,.912),(1.0,.90),(1.5,.865),(1.9,.80)],screen=[(1.0,1.96),(1.15,1.75),(1.5,1.33),(1.85,.94),(2.14,.58)],wbow=.14,wn=.62,back=[(1.0,-2.33),(1.6,-2.30),(2.14,-2.22)],bbow=.04,bn=.98,gr=dict(ws=.10,rail=.16,hd=.22,bk=.10,cp=.14),
+        roof=[(-2.35,2.095),(-1,2.13),(0,2.14),(.6,2.11),(1.0,2.03),(1.5,1.85)],rcrown=.03,sill=[(-2.38,.38),(-1.9,.30),(-1,.27),(1,.27),(1.9,.28),(2.38,.32)],smods=[cup(.36,.98)],arms=(.75,),zws=.4)
+    K0=lambda P:P[:,2]+2.0; blk=[Reg('rw',lambda P:np.maximum(sdl(loop([(.04,1.30,.04),(.72,1.30,.06),(.68,1.80,.06),(.04,1.80,.04)]),P[:,0],P[:,1]),K0(P)),code=17,depth=.004,q=2)]
+    if amb: cr=lambda u,v:np.minimum(np.maximum(np.abs(u)-.24,np.abs(v)-.075),np.maximum(np.abs(u)-.075,np.abs(v)-.24)); blk+=[Reg('sw',SIDE.sd(loop(zy([(-.10,1.42,.05),(-.10,1.78,.05),(-.92,1.78,.05),(-.92,1.42,.05)])),lambda P:.4-P[:,0]),code=17,depth=.004,q=2),Reg('cross',lambda P:np.maximum(cr(P[:,2]+1.55,P[:,1]-1.60),.4-P[:,0]),code=12,q=3),Reg('band',lambda P:np.maximum(np.maximum(np.minimum(np.abs(P[:,1]-.86)-.055,np.abs(P[:,1]-.755)-.018),np.abs(P[:,2]+.1)-2.0),.4-P[:,0]),code=12,panel=True,q=3)]
+    def extra(B,q):
+        if amb: lightbar(B,q,2.165,.42,1.36); q<3 and lightbar(B,max(q,1),2.13,-2.0,.9)
+        elif q<2: B.tube(rail(bd,.62,[.3,.2,-.4,-1.1,-1.8,-1.9],.05),.013,3,n=6)
+        if q<2: p=cast(bd.f,[(3,1.0,z) for z in(-1.08,-1.6,-2.1)],(-1,0,0)); B.tube(p+A([.002,0,0]),.012,3,n=6)
+    S=dict(belt=1.11,side=[[(1.31,1.135,.02),(1.26,1.22,.02),(.99,1.62,.08),(.90,1.70,.1),(.34,1.72,.06),(.32,1.15,.04)]],ws=[(0,1.16),(.665,1.17,.06),(.60,1.83,.10),(0,1.87)],
+        head=[('f',.50,.70,.02),('f',.50,.80,.03),('s',1.84,.95,.03),('s',1.95,.76,.05),('s',2.05,.71,.04)],proj=[(('f',.63,.775),.042),(('f',.755,.80),.034)],drl=[[('f',.53,.722),('f',.74,.735),('s',1.98,.80),('s',1.90,.90)]],hind=[[('s',1.96,.89),('s',1.90,.915)]],
+        tail=[('s',-2.24,1.16,.03),('s',-2.24,.74,.03),('r',.785,.74,.03),('r',.785,1.16,.03)],tyaw=155,strips=[[('r',.82,1.12),('r',.82,.78)]],tind=[[('r',.87,1.0),('r',.87,.90)]],
+        open=[([(0,.62),(.36,.625,.02),(.42,.70,.03),(.36,.775,.03),(0,.785)],.045,18,0.),([(0,.31),(.54,.315,.03),(.62,.38,.03),(.54,.475,.05),(0,.48)],.06,18,1.)],bars=[(.70,.40,.014,.004,2)],pods=[([(.68,.38,.03),(.80,.40,.03),(.79,.50,.03),(.66,.48,.03)],.05,3)],fogs=[((.735,.44),.03)],plater=[(0,.88),(.30,.88,.03),(.30,1.01,.03),(0,1.01)],refl=(.72,.50),diff=.46,lip=.30,sill=.35,
+        cowl=(1.76,1.09),cowlx=.72,bony=.8,bonnet=[(1.78,0),(1.60,.70,.03),(1.95,.66,.2),(2.13,.52,.10),(2.20,0)],gaps=[lambda P:np.where((P[:,2]<-2.1)&(P[:,1]>.5),np.maximum(sdl(loop([(.012,.66),(.775,.66,.05),(.735,2.0,.08),(.012,2.0)]),P[:,0],P[:,1]),-9),1.),lambda P:np.where((P[:,2]<-2.1)&(P[:,1]>.67)&(P[:,1]<1.99),P[:,0]-.012,1.)][:1],
+        doors=[[(1.03,.36,.05),(1.05,.68,.1),(1.20,.82,.12),(1.42,1.02,.1),(1.37,1.2,.05),(1.05,1.69,.08),(.90,1.78,.1),(.25,1.80,.05),(.22,.36,.05)],[(.14,.36,.05),(.16,1.86,.05),(-.98,1.86,.05),(-1.0,.84,.05),(-1.02,.36,.05)]],
+        cabin=(.10,1.62,.34),dash=(1.12,1.38),steer=(-.42,1.10,1.02),steerk=dict(tilt=.7),seats=[(.42,.78,.48)],mirror=((1.05,1.25,1.34),(.10,.125,.07)),mirrork=dict(foot=(.88,1.13,1.40),code=3),handles=[(.36,.985),(-.86,.985)],hcode=3,exh=[(-.6,.34,-2.28)],plf=.55,plr=.945,uy=.27,wip=[((-.58,1.175),12,.62),((.08,1.165),11,.52)],last=blk,extra=extra,extrah=.10 if amb else .04)
+    car(name,bd,S,wheel(.345,.21,'five',6,steel=True),1900,[-.42,.72,.55],1.15 if amb else .85,48 if amb else 36)
+def bus():
+    global HK; HK=2.2
+    bd=Body(W=2.44,H=2.93,hw=1.22,zf=4.70,zr=-4.70,wz=(2.75,-2.70),wr=.48,ww=.28,Ra=.55,tx=1.05,flare=.0,yb=1.25,lean=.035,y0=.28,xin=.24,gbulge=.005,ck=.03,
+        plan=[(-4.75,1.18),(-4.3,1.208),(0,1.215),(4.2,1.208),(4.75,1.15)],crease=[(-4.75,1.12),(4.75,1.12)],sec=[(-.80,.05),(-.70,.015),(-.5,.002),(0,0),(.4,.0)],nose=[(.3,.10),(.42,.03),(.55,.0),(1.0,.0),(1.3,.012)],nbow=.13,npow=2.6,tail=[(.3,.08),(.45,.01),(.6,.0),(1.3,.01)],tbow=.03,tpow=6,rfc=.30,rrc=.18,
+        deck=[(-4.75,1.42),(4.75,1.42)],dcrown=0,dcrown4=0,ghw=[(-4.75,1.18),(-4.2,1.20),(0,1.205),(4.2,1.195),(4.75,1.15)],screen=[(1.1,4.70),(1.4,4.69),(2.2,4.62),(2.6,4.53),(2.93,4.40)],wbow=.045,wn=.98,back=[(1.1,-4.69),(2.4,-4.67),(2.93,-4.60)],bbow=.01,bn=.98,gr=dict(ws=.26,rail=.24,hd=.26,bk=.20,cp=.16),roof=[(-4.75,2.92),(4.75,2.92)],rcrown=.012,sill=[(-4.75,.46),(-4,.38),(4,.38),(4.75,.40)],arms=(),zws=3.5,ghd=.05,ylim=1.2)
+    wn=[[(z+.40,1.42,.05),(z+.40,2.28,.05),(z-.40,2.28,.05),(z-.40,1.42,.05)] for z in np.arange(-4.02,3.2,.90)]+[[(4.28,1.30,.05),(4.24,2.30,.05),(3.50,2.30,.05),(3.50,1.30,.05)]]
+    band=[Reg('b1',lambda P:np.maximum(np.maximum(np.abs(P[:,1]-1.10)-.12,np.abs(P[:,2])-4.55),.6-P[:,0]),code=12,panel=True,q=3),Reg('b2',lambda P:np.maximum(np.maximum(P[:,1]-.52,np.abs(P[:,2])-4.8),-1.-P[:,0]),code=12,panel=True,q=2),Reg('dest',Chart(0).sd(mir([(0,2.50),(.80,2.50,.03),(.78,2.72,.04),(0,2.72)]),lambda P:3.5-P[:,2]),code=17,depth=.004,q=2),Reg('rwin',Chart(180).sd(mir([(0,1.55),(.86,1.55,.08),(.84,2.30,.10),(0,2.30)]),lambda P:P[:,2]+3.5),code=17,depth=.004,q=2)]
+    def extra(B,q):
+        z=np.arange(-4.0,3.0,.80)
+        if q<3:
+            for k in z: B.box((.72,1.26,k),(.84,.10,.42),7,bev=.02 if q==0 else 0); B.box((.72,1.56,k-.22),(.84,.62,.08),7,rx(-.14),bev=.03 if q==0 else 0)
+            if q<2: [B.tube([(.72,1.88,k-.30),(1.10,1.88,k-.30)],.014,2,n=5) for k in z]; [B.tube([(.36,.96,k),(.36,2.80,k)],.014,2,n=6) for k in(-3.,-1.,1.)]; B.tube([(.36,2.62,-4.2),(.36,2.62,3.4)],.014,2,n=6)
+        seat(B,q,-.62,1.46,3.48,mir=False)
+        B.box((0,2.99,-1.6),(1.6,.18,2.2),0,bev=.06 if q<2 else 0,mir=False)
+        if q<3:
+            B.tube([(1.12,2.50,4.55),(1.28,2.52,4.80),(1.34,2.30,4.86)],.018,3,n=6); B.box((1.34,2.08,4.86),(.20,.42,.10),3,bev=.03 if q<2 else 0); B.add([(1.26,1.90,4.808),(1.42,1.90,4.808),(1.42,2.26,4.808),(1.26,2.26,4.808)],[[0,2,1],[0,3,2]],27,N=A([[0,0,-1.]]*4))
+            for s in np.linspace(-.72,.72,12 if q<2 else 0): B.box((s,2.61,4.60),(.035,.12,.012),26,mir=False)
+            B.tube([(-.95,.42,4.73),(-.7,.44,4.78),(.7,.44,4.78),(.95,.42,4.73)],.06,3,n=8 if q<2 else 5,mir=False)
+        if q<2: [B.box((x,1.1,-4.70),(.9,.012,.02),3,mir=False) for x in(0,)]; [B.box((0,y,-4.70),(1.0,.02,.02),3,mir=False) for y in(.86,.92,.98,1.04,1.16,1.22)]
+    S=dict(belt=1.36,side=wn,ws=[(0,1.42),(1.02,1.42,.12),(.99,2.42,.12),(0,2.44)],tint=(.45,.25,.5),znear=4.0,zfar=-4.3,
+        head=[('f',.72,.62,.04),('f',.72,.82,.05),('f',1.08,.84,.06),('f',1.09,.62,.06)],hyaw=12,proj=[(('f',.80,.72),.062),(('f',.95,.72),.055)],drl=[[('f',.74,.645),('f',1.04,.645)]],hind=[[('f',1.05,.70),('f',1.05,.79)]],
+        tail=[('r',.86,.70,.03),('r',.86,1.06,.03),('r',1.08,1.06,.03),('r',1.08,.70,.03)],tyaw=172,strips=[[('r',.92,1.02),('r',1.03,1.02)],[('r',.92,.95),('r',1.03,.95)]],tind=[[('r',.92,.80),('r',1.03,.80)]],
+        open=[([(0,.66),(.52,.66,.04),(.54,.80,.04),(0,.80)],.04,18,1.)],bars=[(.70,.5,.012,.004,2),(.76,.5,.012,.004,2)],diff=.5,doors=[[(4.36,.46,.04),(4.32,2.40,.06),(3.42,2.40,.06),(3.42,.46,.04)],[(-3.35,.55,.03),(-3.35,.98,.03),(-4.3,.98,.03),(-4.3,.55,.03)],[(1.9,.55,.03),(1.9,.96,.03),(.8,.96,.03),(.8,.55,.03)],[(.7,.55,.03),(.7,.96,.03),(-.6,.96,.03),(-.6,.55,.03)]],
+        cabin=(-4.62,4.60,.95),dash=(1.50,4.10),dashk=dict(depth=.3,console=False,hg=.22),steer=(-.62,1.62,3.93),steerk=dict(tilt=1.0,r=.22),plf=.55,plr=.60,exh=[(-.8,.40,-4.66)],uy=.42,wip=[((-.75,1.46),18,.8),((.12,1.46),18,.75)],last=band,extra=extra,extrah=.12,h=.03)
+    car('bus',bd,S,wheel(.48,.28,'five',10,rf=.60,steel=True),8200,[-.62,1.40,3.55],.62,26); HK=1.
+def truck():
+    bd=Body(W=2.2,H=2.32,hw=1.08,zf=3.30,zr=1.42,wz=(2.60,-1.55),wr=.46,ww=.30,Ra=.52,tx=.93,flare=.012,yb=1.26,lean=.07,y0=.42,xin=.24,gbulge=.012,ck=.05,
+        plan=[(1.3,1.07),(2.2,1.07),(2.9,1.055),(3.35,.98)],crease=[(1.3,1.16),(3.35,1.14)],sec=[(-.70,.05),(-.60,.018),(-.45,.004),(-.2,.0),(0,0),(.4,.0)],nose=[(.4,.09),(.5,.03),(.62,.0),(.95,.0),(1.1,.012),(1.3,.05)],nbow=.12,npow=2.6,rfc=.24,tail=[(.4,.0),(2.4,.0)],tbow=.0,rrc=.10,deck=[(1.3,1.40),(3.35,1.38)],dcrown=0,dcrown4=0,
+        ghw=[(1.3,1.02),(2.3,1.02),(3.0,.99),(3.35,.94)],screen=[(1.1,3.27),(1.4,3.215),(1.9,3.07),(2.15,2.95),(2.32,2.78)],wbow=.07,wn=.95,back=[(1.1,1.43),(2.32,1.50)],bbow=.0,bn=1.,gr=dict(ws=.16,rail=.16,hd=.22,bk=.12,cp=.12),roof=[(1.3,2.27),(2.0,2.32),(2.6,2.30),(3.2,2.2)],rcrown=.02,sill=[(1.3,.52),(3.35,.52)],smods=[],arms=(2.35,),zws=2.2,ylim=1.2)
+    pn=[Reg('p1',lambda P:np.maximum(np.maximum(np.abs(P[:,1]-1.20)-.045,-P[:,2]),-1.-P[:,0]),code=12,panel=True,q=3)]
+    def extra(B,q):
+        z0,z1=-3.30,1.32; zc=(z0+z1)/2; Lz=z1-z0; b=.012 if q<2 else 0; B.box((0,.95,zc),(2.12,.10,Lz),3,mir=False); B.box((.45,.76,zc+.0),(.10,.26,Lz+.1),3); B.box((0,1.00,zc),(2.02,.02,Lz-.06),28,mir=False,b=2.)
+        B.box((1.06,1.50,zc),(.05,1.04,Lz),0,bev=b); B.box((1.075,2.05,zc),(.085,.07,Lz),12,bev=b); B.box((1.075,.99,zc),(.085,.06,Lz),12,bev=b); B.box((0,1.50,z0+.025),(2.08,1.04,.05),0,bev=b,mir=False); B.box((0,1.62,z1-.025),(2.08,1.28,.05),0,bev=b,mir=False); B.box((0,2.28,z1-.025),(2.14,.07,.08),12,mir=False)
+        if q<3:
+            for z in np.linspace(z0+.05,z1-.05,9 if q<2 else 5): B.box((1.10,1.50,z),(.045,1.0,.07),12,bev=.008 if q==0 else 0)
+            if q<2:
+                for y in(1.22,1.45,1.70): B.box((1.092,y,zc),(.02,.018,Lz-.1),0)
+                for x in np.linspace(-.8,.8,5): B.box((x,1.5,z0-.012),(.06,.98,.03),12,mir=False)
+                B.lathe((.80,.70,.95),[(.001,-.36),(.19,-.36),(.20,-.34),(.20,.34),(.19,.36),(.001,.36)],2,n=16 if q==0 else 8,axis=(0,0,1)); [B.box((.80,.70,.95+k),(.42,.42,.03),3) for k in(-.2,.2)]
+                for z in(-1.0,): B.box((.80,.66,zc+.9),(.05,.30,1.0),3)
+            for zf_ in(-2.18,): B.box((.93,.55,zf_),(.34,.42,.012),3)
+            B.box((.72,.72,z0-.02),(.36,.13,.04),3); B.box((.80,.72,z0-.045),(.16,.10,.012),5); B.box((.62,.72,z0-.045),(.12,.10,.012),6); B.tube([(-.95,.55,z0+.05),(.95,.55,z0+.05)],.045,3,n=6,mir=False)
+            B.tube([(0,.48,-1.55),(.80,.48,-1.55)],.06,3,n=8); B.lathe((0,.48,-1.55),[(.001,-.13),(.14,-.10),(.16,0),(.14,.10),(.001,.13)],3,n=10,axis=(0,0,1),mir=False)
+            for z in(-1.55,2.6): B.tube([(.62,.66,z-.55),(.62,.52,z),(.62,.66,z+.55)],[.035]*3,3,n=4)
+            B.tube([(1.02,2.02,2.98),(1.20,2.0,3.08),(1.24,1.86,3.10)],.014,3,n=5); B.box((1.24,1.68,3.10),(.17,.36,.07),3,bev=.025 if q<2 else 0); B.add([(1.17,1.52,3.063),(1.31,1.52,3.063),(1.31,1.84,3.063),(1.17,1.84,3.063)],[[0,2,1],[0,3,2]],27,N=A([[0,0,-1.]]*4)); B.box((0,2.36,2.35),(1.5,.24,.9),12,bev=.08 if q<2 else 0,mir=False); [B.box((x,2.35,2.81),(.16,.06,.03),6,mir=False) for x in(-.5,0,.5)]
+            B.tube([(-.98,.50,3.30),(-.7,.52,3.37),(.7,.52,3.37),(.98,.50,3.30)],.075,12,n=10 if q<2 else 5,flat=1.2,mir=False)
+    S=dict(belt=1.30,side=[[(3.02,1.36,.03),(2.90,1.98,.08),(1.86,2.0,.06),(1.84,1.34,.04)]],ws=[(0,1.40),(.86,1.40,.10),(.80,2.08,.12),(0,2.10)],znear=2.9,zfar=1.6,head=[('f',.60,.76,.04),('f',.60,.94,.04),('f',.94,.95,.06),('f',.95,.76,.06)],hyaw=14,proj=[(('f',.69,.85),.056),(('f',.83,.85),.046)],drl=[[('f',.62,.785),('f',.90,.785)]],hind=[[('f',.91,.83),('f',.91,.91)]],
+        open=[([(0,.77),(.48,.77,.04),(.50,1.06,.04),(0,1.06)],.04,18,1.)],bars=[(.80,.47,.016,.002,2),(.87,.48,.016,.002,2),(.94,.48,.016,.002,2),(1.01,.48,.016,.002,2)],doors=[[(1.70,.62,.04),(2.06,.66,.05),(2.20,1.0,.1),(3.02,1.06,.1),(3.12,1.24,.05),(2.96,2.08,.08),(1.74,2.10,.05)]],
+        cabin=(1.52,3.10,.72),dash=(1.38,2.86),dashk=dict(console=False,hg=.18),steer=(-.48,1.36,2.60),steerk=dict(tilt=.85,r=.20),seats=[(.48,.96,2.08)],handles=[(1.86,1.12)],hcode=3,plf=.69,plr=.70,plo=0.,uy=.60,wip=[((-.66,1.43),14,.62),((.08,1.43),14,.56)],last=pn,extra=extra,extrah=.24,h=.022,exh=[])
+    car('truck',bd,S,wheel(.46,.30,'five',8,rf=.60,steel=True),4600,[-.48,.90,2.15],.72,29)
+def rick():
+    """three-wheeled auto rickshaw"""
+    import types; bd=types.SimpleNamespace(W=1.34,H=1.75,zf=1.36,zr=-1.36,wz=(.98,-.86),wr=.23,ww=.12,tx=.575,hw=.67); sq=lambda x,p:np.abs(x)**p
+    def tub(x,y,z):
+        o=rbox((x,y,z),(0,.575,-.82),(.655-.0,.275,.54),.13); i=rbox((x,y,z),(0,.90,-.62),(.60,.34,.60),.08); d=np.hypot(z+.86,y-.235)-.275; return smax(smax(o,-i,.02),-smax(d,.44-np.abs(x),.02),.012)
+    def floor(x,y,z): w=.60-.16*np.clip((z-.35)/.6,0,1)**2; return smax(np.abs(x)-w,np.maximum(np.abs(y-.315)-.035,np.maximum(z-.80,-.45-z)),.03)
+    def cowlo(x,y,z):
+        t=np.clip((y-.36)/.66,0,1); w=.30+.26*sst(0,.75,t); return smax(np.abs(x)-w,np.maximum(z-(1.13+.05*np.sin(t*3.1)-.16*t-.55*(x/ .8)**2),np.maximum(y-1.02,.40-y)),.10)
+    cowl=lambda x,y,z:smax(cowlo(x,y,z),-np.maximum(cowlo(x,y,z+.05)+.0,-9),.012)
+    def guard(x,y,z): r=np.hypot(z-.98,y-.235); return smax(np.maximum(np.abs(r-.300)-.018,np.abs(x)-.105+.05*np.clip((y-.45)*4,0,1)*0),np.maximum(.30-y+.12*np.clip((z-.98)*2,-1,1),-9),.02)
+    def hood(x,y,z):
+        o=smax(smax(np.abs(x)-(.625-.05*np.clip((y-.9)/.8,0,1)-.0),np.abs(z+.26)-1.06+.05*np.clip((y-.9)/.8,0,1),.16),y-1.735+.05*(x/.6)**2+.03*((z+.2)/1.)**2,.16); i=smax(smax(np.abs(x)-.595+.05*np.clip((y-.9)/.8,0,1),np.abs(z+.26)-1.03+.05*np.clip((y-.9)/.8,0,1),.16),y-1.705+.05*(x/.6)**2+.03*((z+.2)/1.)**2,.16)
+        v=smax(np.maximum(o,-i),.80-y,.01); v=smax(v,-np.maximum(np.maximum(y-1.50,-.58-z),-9),.05); return smax(v,-rbox((x,y,z),(0,1.27,-1.3),(.34,.13,.3),.05),.01)
+    tcode=lambda C:np.where(np.hypot(C[:,2]+.86,C[:,1]-.235)<.29,14,np.where((np.abs(C[:,0])<.59)&(C[:,1]>.56)&(C[:,2]>-1.28)|(C[:,1]<.33),3,0))
+    N_=lambda q,n:max(12,int(n*[1,.34,.10,.03][q])); hh=lambda q,h:h*[1,1.5,2,2.6][q]
+    def build(q):
+        B=Buf(); n=10 if q==0 else 5
+        B.blob(tub,(-.70,.24,-1.42),(.70,.95,-.2),hh(q,.018),N_(q,4200),0,codef=tcode,mir=False); B.blob(floor,(-.66,.25,-.5),(.66,.38,.85),hh(q,.02),N_(q,500),3,mir=False)
+        B.blob(cowl,(-.62,.36,.60),(.62,1.06,1.26),hh(q,.014),N_(q,4200),0,codef=lambda C:np.where(cowlo(C[:,0],C[:,1],C[:,2])<-.02,3,0),mir=False); B.blob(guard,(-.13,.20,.62),(.13,.58,1.36),hh(q,.012),N_(q,1100),0,mir=False)
+        B.blob(hood,(-.68,.76,-1.38),(.68,1.78,.86),hh(q,.016),N_(q,5200),15,mir=False)
+        # screen: frame tubes, glass, wiper
+        yb,yt=1.00,1.58; zb,zt=.985,.76; X=np.linspace(-.50,.50,9 if q==0 else 5); bow=lambda x:-.10*(x/.5)**2; G=[[(x*(1-.06*t),yb+(yt-yb)*t,zb+(zt-zb)*t+bow(x)) for x in X] for t in(0,1.)]; B.grid(G,1,surf='glass',mir=False,g=.22,ang=80)
+        if q<3: B.tube([(.505,.98,.888),(.49,1.35,.745),(.475,1.60,.655)],.018,3,n=n); [B.tube(g,.014,3,n=n,mir=False) for g in G]; B.tube([(.52,.95,.86),(.545,.60,.80),(.55,.34,.62)],.016,3,n=n); B.tube([(.575,.86,-.30),(.565,1.52,-.34)],.016,2,n=n); B.tube([(.585,.80,-.32),(.585,.80,.0),(.58,.62,.12)],.015,2,n=n); B.tube([(.545,1.55,.60),(.56,1.60,-.3),(.56,1.60,-1.0)],.013,3,n=n)
+        if q<2: B.tube([(.02,1.545,.79),(.10,1.22,.925)],.006,3,n=5,mir=False); B.box((0,1.60,.66),(.96,.08,.10),12,bev=.02,mir=False)
+        # seats, bar, meter
+        bv=.035 if q<2 else 0; B.box((0,.58,.22),(.46,.12,.36),7,bev=bv,mir=False); B.box((0,.84,.02),(.44,.34,.07),7,rx(-.12),bev=bv,mir=False); B.box((0,.46,.22),(.40,.16,.30),3,mir=False); B.box((0,.62,-.70),(1.08,.13,.46),7,bev=bv,mir=False); B.box((0,.90,-.99),(1.08,.50,.10),7,rx(-.16),bev=bv,mir=False)
+        if q<3:
+            B.tube([(0,.36,.90),(0,.98,.70)],.026,3,n=n,mir=False); B.tube([(-.32,1.00,.60),(-.18,1.03,.68),(.18,1.03,.68),(.32,1.00,.60)],.013,3,n=n,mir=False)
+            for s in(-1,1): B.tube([(s*.31,1.00,.605),(s*.40,.985,.555)],.018,22,n=n,mir=False)
+            B.box((.22,1.05,.84),(.16,.12,.08),3,bev=.012 if q<2 else 0,mir=False); B.box((.22,1.055,.797),(.12,.07,.004),23,mir=False,g=.8); B.tube([(-.42,1.10,.86),(-.60,1.16,.88)],.008,3,n=5); mirror(B,max(q,1),(.65,1.17,.88),(.05,.07,.04),code=3,ind=False)
+        # lamps
+            for s in(-1,1): c=A([s*.24,.80,1.025]); B.lathe(c,[(.06,-.06),(.082,.0),(.086,.05),(.078,.056),(.074,.045)],[0,0,2,2],n=20 if q==0 else 9,mir=False,axis=(0,0,1)); B.lathe(c,[(.074,.045),(.055,.058),(.03,.066),(.0005,.068)],4,n=20 if q==0 else 9,mir=False,axis=(0,0,1),g=1.); B.box((s*.40,.80,.955),(.06,.05,.05),6,ry(s*.5),bev=.012 if q<2 else 0,mir=False); B.box((s*.555,.66,-1.355),(.10,.17,.035),3,bev=.01 if q<2 else 0,mir=False); B.box((s*.555,.695,-1.372),(.08,.075,.02),5,bev=.008 if q<2 else 0,mir=False); B.box((s*.555,.61,-1.372),(.08,.055,.02),6,bev=.008 if q<2 else 0,mir=False)
+            plate(B,(0,.50,-1.362),(0,0,-1),w=.36,h=.10); plate(B,(0,.545,1.290),(0,.35,1),w=.30,h=.075)
+            B.tube([(-.62,.36,-1.36),(-.4,.35,-1.40),(.4,.35,-1.40),(.62,.36,-1.36)],.024,3,n=n,mir=False); [B.box((0,.58+k,-1.362),(.62,.016,.012),3,mir=False) for k in((.05,.09,.13,.17) if q<2 else ())]
+            B.tube([(0,.235,-.86),(.5,.235,-.86)],.03,3,n=n); B.box((0,.32,-.95),(.5,.18,.5),14,mir=False); B.tube([(.075,.235,.98),(.075,.50,.92)],.02,3,n=n)
+        return B
+    finish('rick',bd,build,wheel(.23,.12,'five',6,rf=.56,steel=True),460,[0.,.62,.30],.62,21,ww=.12,three=True)
+CARS=dict(hatch=hatch,sedan=sedan,taxi=lambda:sedan('taxi',taxi=True),police=lambda:sedan('police',police=True),coupe=coupe,suv=suv,pickup=pickup,rick=rick,bus=bus,van=van,ambulance=lambda:van('ambulance',True),truck=truck)
 def main():
     """each vehicle is cached on its own, so single ones can be rebuilt; the game file is the merge of all"""
     import tempfile; cd=os.environ.get('CAR_CACHE') or os.path.join(tempfile.gettempdir(),'carcache'); os.makedirs(cd,exist_ok=True)
-    for n in (ONLY or CARS): ALL.clear(); CARS[n](); mb.write(cd+'/%s.bin'%n,ALL); json.dump(META[n],open(cd+'/%s.json'%n,'w'))
+    for n in ([] if '--merge' in ARG else ONLY or CARS): ALL.clear(); CARS[n](); mb.write(cd+'/%s.bin'%n,ALL); json.dump(META[n],open(cd+'/%s.json'%n,'w'))
     out=os.environ.get('CAR_OUT') or OUT; got=[n for n in CARS if os.path.exists(cd+'/%s.bin'%n)]; raw=[open(cd+'/%s.bin'%n,'rb').read() for n in got]
     with open(out+'/vehicles.bin','wb') as f: f.write(struct.pack('<I',sum(struct.unpack('<I',r[:4])[0] for r in raw))); [f.write(r[4:]) for r in raw]
     json.dump({n:json.load(open(cd+'/%s.json'%n)) for n in got},open(out+'/vehicles.json','w'))

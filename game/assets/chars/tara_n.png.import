@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bxyveryliow74"
+path.bptc="res://.godot/imported/tara_n.png-a7b687c87629e1a3bfe6ecfacc2be70d.bptc.ctex"
+path.astc="res://.godot/imported/tara_n.png-a7b687c87629e1a3bfe6ecfacc2be70d.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/tara_n.png"
+dest_files=["res://.godot/imported/tara_n.png-a7b687c87629e1a3bfe6ecfacc2be70d.bptc.ctex", "res://.godot/imported/tara_n.png-a7b687c87629e1a3bfe6ecfacc2be70d.astc.ctex"]
 
 [params]
 

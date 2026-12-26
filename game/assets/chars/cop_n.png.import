@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cfv4h7inuo1g5"
+path.bptc="res://.godot/imported/cop_n.png-dc873efe4c5880c7e8083461e41e9c28.bptc.ctex"
+path.astc="res://.godot/imported/cop_n.png-dc873efe4c5880c7e8083461e41e9c28.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/cop_n.png"
+dest_files=["res://.godot/imported/cop_n.png-dc873efe4c5880c7e8083461e41e9c28.bptc.ctex", "res://.godot/imported/cop_n.png-dc873efe4c5880c7e8083461e41e9c28.astc.ctex"]
 
 [params]
 

@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://crgwirppp2lk1"
+path.bptc="res://.godot/imported/nandini_n.png-8f3a629cab1ad6e601f9272f79c29c18.bptc.ctex"
+path.astc="res://.godot/imported/nandini_n.png-8f3a629cab1ad6e601f9272f79c29c18.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/nandini_n.png"
+dest_files=["res://.godot/imported/nandini_n.png-8f3a629cab1ad6e601f9272f79c29c18.bptc.ctex", "res://.godot/imported/nandini_n.png-8f3a629cab1ad6e601f9272f79c29c18.astc.ctex"]
 
 [params]
 

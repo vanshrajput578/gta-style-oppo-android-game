@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jor6u3aivikd"
-path.s3tc="res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.s3tc.ctex"
-path.etc2="res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.etc2.ctex"
+path.bptc="res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.bptc.ctex"
+path.astc="res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,7 +13,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chars/goon.png"
-dest_files=["res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.s3tc.ctex", "res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.etc2.ctex"]
+dest_files=["res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.bptc.ctex", "res://.godot/imported/goon.png-206cfc9f83cf1913dbef9f1b44ba4016.astc.ctex"]
 
 [params]
 

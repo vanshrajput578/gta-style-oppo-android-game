@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bme84g8tncyil"
+path.bptc="res://.godot/imported/dev_n.png-db4be05ec3ef04ccb65e3ef239ad285d.bptc.ctex"
+path.astc="res://.godot/imported/dev_n.png-db4be05ec3ef04ccb65e3ef239ad285d.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/dev_n.png"
+dest_files=["res://.godot/imported/dev_n.png-db4be05ec3ef04ccb65e3ef239ad285d.bptc.ctex", "res://.godot/imported/dev_n.png-db4be05ec3ef04ccb65e3ef239ad285d.astc.ctex"]
 
 [params]
 

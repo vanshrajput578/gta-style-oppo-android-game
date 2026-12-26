@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cb7st4r8vw126"
-path.s3tc="res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.s3tc.ctex"
-path.etc2="res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.etc2.ctex"
+path.bptc="res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.bptc.ctex"
+path.astc="res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.astc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,7 +13,7 @@ metadata={
 [deps]
 
 source_file="res://assets/chars/jogger_f.png"
-dest_files=["res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.s3tc.ctex", "res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.etc2.ctex"]
+dest_files=["res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.bptc.ctex", "res://.godot/imported/jogger_f.png-2213dc90c182df91ef099119b4bccf83.astc.ctex"]
 
 [params]
 

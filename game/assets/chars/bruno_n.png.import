@@ -2,8 +2,18 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bhhsom3nsljhb"
+path.bptc="res://.godot/imported/bruno_n.png-283ada2a8bb44b8796db651c482e6136.bptc.ctex"
+path.astc="res://.godot/imported/bruno_n.png-283ada2a8bb44b8796db651c482e6136.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
 
 [deps]
+
+source_file="res://assets/chars/bruno_n.png"
+dest_files=["res://.godot/imported/bruno_n.png-283ada2a8bb44b8796db651c482e6136.bptc.ctex", "res://.godot/imported/bruno_n.png-283ada2a8bb44b8796db651c482e6136.astc.ctex"]
 
 [params]
 

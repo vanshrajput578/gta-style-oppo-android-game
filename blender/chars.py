@@ -21,7 +21,7 @@ CAST=dict(
  nandini=ch(0,.60,'male_casualsuit01','ponytail01','shoes03',FM,(.60,.42,.315),.62,.48,.58,hat='cap',brow='04'),
  dev=ch(1,.70,'male_elegantsuit01','sidepart','shoes04',MM,(.61,.43,.32),.5,.62,.6,hc=(.24,.225,.215),hl=.070,keep=True,brow='05',beard=.35),
  bruno=ch(1,.52,'male_casualsuit04','buzz','shoes05',MY2,(.50,.345,.26),.9,.62,.66,brow='07',beard=1.0),
- cop=ch(1,.58,'male_casualsuit01','buzz','shoes03',MM,(.56,.39,.29),.6,.56,.58,hat='cap',beard=.5),
+ cop=ch(1,.58,'male_casualsuit02','buzz','shoes03',MM,(.56,.39,.29),.6,.56,.58,hat='cap',beard=.5),
  docker=ch(1,.55,'male_worksuit01','crop','shoes03',MY2,(.47,.32,.24),.75,.55,.52,hat='hard',beard=.7),
  vendor_m=ch(1,.72,'male_casualsuit03','sidepart','shoes01',MM,(.52,.36,.265),.42,.66,.42,hc=(.26,.25,.24),beard=.6),
  vendor_f=ch(0,.66,'female_elegantsuit01','braid01','shoes04',FM,(.55,.385,.29),.42,.64,.55),
