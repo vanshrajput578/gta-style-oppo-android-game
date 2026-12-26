@@ -17,7 +17,7 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=6
+window/handheld/orientation=4
 
 [physics]
 common/physics_ticks_per_second=60
@@ -56,6 +56,14 @@ g_fogsun={"type":"color","value":Color(1, 0.8, 0.6, 1)}
 g_fog={"type":"vec4","value":Vector4(0.0008, 0.0012, 0.02, 0.9)}
 g_rect={"type":"vec4","value":Vector4(-660, -470, 1500, 990)}
 g_player={"type":"vec3","value":Vector3(0, 0, 0)}
+g_head={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+g_headdir={
+"type": "vec3",
+"value": Vector3(0, 0, 1)
+}
 g_noise={"type":"sampler2D","value":"res://assets/tex/noise.png"}
 g_gi={"type":"sampler2D","value":"res://assets/city/gi.png"}
 g_lamps={"type":"sampler2D","value":"res://assets/city/lamps.png"}

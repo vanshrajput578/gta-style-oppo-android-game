@@ -343,7 +343,8 @@ func _shift(k:String,J)->bool:
 		var pp=g.player.pos(); var id=randi()%g.roads.edges.size(); var spot=pp
 		for q in 40:
 			id=randi()%g.roads.edges.size(); var e=g.roads.edges[id]; var l=g.roads.lane_at(id,randi()%2,0,e.len*0.5); var d=l[0].distance_to(pp); if e.cls!="ghat" and e.cls!="dock" and d>70.0 and d<260.0: spot=l[0]; break
-		var s=g.curb(spot); var d1=g.people.identity(["office clerk","reporter","shopkeeper","fisherman","nurse"].pick_random()); var p=npc(d1.arch,d1.name,g.roads.side_point(s[0]),0.0); if d1.has("top"): p.p.tint(d1.top,d1.bot)
+		var s=g.curb(spot); var d1=g.people.identity(["office clerk","reporter","shopkeeper","fisherman","nurse"].pick_random()); if n==0: timer+=g.roads.length(g.roads.route(pp,s[0],true,c.global_basis.z))/9.0 # the first stop may be across town
+		var p=npc(d1.arch,d1.name,g.roads.side_point(s[0]),0.0); if d1.has("top"): p.p.tint(d1.top,d1.bot)
 		p.state="scene"; p.p.play("wave" if k!="rescue" else "sit"); var nm=d1.name.split(" ")[0]
 		if k=="courier":
 			p.p.play("carry"); p.p.hand("box"); if not await goto(s[0],J.a%nm,7.0,"car",true): return false

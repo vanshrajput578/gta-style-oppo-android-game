@@ -106,13 +106,13 @@ func lerp_key(t:Array,e:float)->Color: # keys: [elevation, colour]
 	for i in range(1,t.size()):
 		if e<t[i][0]: return (t[i-1][1] as Color).lerp(t[i][1],inverse_lerp(t[i-1][0],t[i][0],e))
 	return t[-1][1]
-const K_ZEN=[[-0.35,Color(0.022,0.032,0.075)],[-0.10,Color(0.05,0.07,0.17)],[0.02,Color(0.20,0.25,0.45)],[0.18,Color(0.20,0.36,0.66)],[0.6,Color(0.13,0.33,0.70)]]
-const K_HOR=[[-0.35,Color(0.060,0.075,0.125)],[-0.10,Color(0.22,0.15,0.24)],[0.02,Color(0.95,0.50,0.28)],[0.18,Color(0.86,0.74,0.62)],[0.6,Color(0.66,0.78,0.88)]]
+const K_ZEN=[[-0.35,Color(0.055,0.045,0.14)],[-0.10,Color(0.11,0.08,0.26)],[0.02,Color(0.20,0.25,0.45)],[0.18,Color(0.20,0.36,0.66)],[0.6,Color(0.13,0.33,0.70)]]
+const K_HOR=[[-0.35,Color(0.17,0.09,0.19)],[-0.10,Color(0.42,0.18,0.34)],[0.02,Color(0.95,0.50,0.28)],[0.18,Color(0.86,0.74,0.62)],[0.6,Color(0.66,0.78,0.88)]]
 const K_SUN=[[-0.08,Color(0,0,0)],[0.0,Color(0.75,0.22,0.05)],[0.08,Color(1.5,0.68,0.28)],[0.25,Color(1.75,1.25,0.82)],[0.6,Color(1.85,1.65,1.38)]]
 func set_env(dt:float,force:=false):
 	var a=(hour-6.2)/12.6*PI; var d=Vector3(cos(a)*0.85,sin(a),0.42).normalized(); var e=d.y if hour>5.0 and hour<20.0 else -0.5; var f:=1.0-exp(-dt*0.25) if not force else 1.0
 	rain=move_toward(rain,rain_target,dt*0.09) if not force else rain_target; cover=lerpf(cover,cover_target,f); wet=clampf(wet+(rain*0.10-0.012*(1.0-rain)*(0.4+maxf(e,0.0)))*dt,0,1) if not force else maxf(wet,rain_target); wind=lerpf(wind,0.45+rain*1.1+(0.6 if storm else 0.0),f); var grey=smoothstep(0.55,0.95,cover)
-	var zen=lerp_key(K_ZEN,e); var hor=lerp_key(K_HOR,e); var sc=lerp_key(K_SUN,e); var lum=hor.get_luminance(); var g=Color(lum*0.74,lum*0.80,lum*0.86); zen=zen.lerp(g*0.62,grey*0.92); hor=hor.lerp(g,grey*0.85); sc=sc*(1.0-0.88*grey); night=smoothstep(0.10,-0.10,e); night=maxf(night,grey*0.25*smoothstep(0.5,0.1,e)); flash=maxf(0.0,flash-dt*3.2)
+	var zen=lerp_key(K_ZEN,e); var hor=lerp_key(K_HOR,e); var sc=lerp_key(K_SUN,e); var lum=hor.get_luminance(); var g=Color(lum*0.74,lum*0.80,lum*0.86).lerp(Color(lum*0.98,lum*0.72,lum*1.15),smoothstep(0.10,-0.10,e)); zen=zen.lerp(g*0.62,grey*0.92); hor=hor.lerp(g,grey*0.85); sc=sc*(1.0-0.88*grey); night=smoothstep(0.10,-0.10,e); night=maxf(night,grey*0.25*smoothstep(0.5,0.1,e)); flash=maxf(0.0,flash-dt*3.2)
 	if storm and randf()<dt*0.09: flash=1.0; get_tree().call_group("audio","thunder")
 	var moon=Vector3(-0.45,0.55,0.55).normalized(); var is_moon=e<-0.03; var ld=moon if is_moon else d; sun.look_at_from_position(Vector3.ZERO,-ld,Vector3(0,0,1) if absf(ld.y)>0.98 else Vector3.UP); sun.light_color=Color(0.55,0.68,1.0) if is_moon else Color(sc.r,sc.g,sc.b)/maxf(sc.r,0.001); sun.light_energy=(0.10*(1.0-grey*0.7) if is_moon else sc.r*1.05); sun.shadow_enabled=sun.light_energy>0.04; sun.shadow_opacity=1.0
 	var glow=night*(0.55+0.45*grey); var sp={sun=d if not is_moon else Vector3(d.x,-0.4,d.z).normalized(),zen=v(zen),hor=v(hor),sunc=v(sc*0.55),cl_lit=v((hor*0.60+sc*0.40).lerp(g*0.95,grey*0.8)),cl_dark=v((zen*0.55+hor*0.30)*(1.0-0.35*grey)),cover=cover,glow=glow}
@@ -122,7 +122,7 @@ func set_env(dt:float,force:=false):
 		ibl_t=3.0
 		for k in sp: ibl_mat.set_shader_parameter(k,sp[k])
 		var zg=zen.get_luminance(); ibl_mat.set_shader_parameter("zen",v(zen.lerp(Color(zg,zg,zg)*1.05,0.55))) # skylight filled in by the warm city
-	env.ambient_light_energy=lerpf(1.0,2.6,night); env.tonemap_exposure=lerpf(1.0,1.5,night); env.adjustment_saturation=lerpf(1.10,0.96,grey); env.glow_intensity=lerpf(0.45,0.85,night)
+	env.ambient_light_energy=lerpf(1.0,3.0,night); env.tonemap_exposure=lerpf(1.0,1.65,night); env.adjustment_saturation=lerpf(1.10,0.96,grey); env.glow_intensity=lerpf(0.45,1.0,night)
 	var fog=(hor*0.86+zen*0.12); gset("g_fogcol",fog); gset("g_fogsun",fog+sc*0.55); gset("g_skycol",zen*0.55+hor*0.45); gset("g_sun",d if not is_moon else moon); gset("g_suncol",sc if not is_moon else Color(0.05,0.06,0.10)); gset("g_fog",Vector4(0.00022+0.0012*rain,(0.00055+0.0030*rain+0.0010*night)*fog_mul,0.03,0.96)); gset("g_wet",wet); gset("g_rain",rain); gset("g_night",night); gset("g_wind",wind); gset("g_flash",flash)
 	rcam.environment.ambient_light_energy=env.ambient_light_energy; rainmm.visible=rain>0.03; rain_mat.set_shader_parameter("amount",rain); rain_mat.set_shader_parameter("tint",hor*0.6+Color(0.12,0.14,0.16)*(1.0+night)); beam.visible=night>0.2
 	for c in get_tree().get_nodes_in_group("cones"): c.visible=night>0.25
@@ -138,7 +138,7 @@ func _process(dt):
 	for g in gates: g.position.y=lerpf(0.2,6.4,gate_open)
 	var c=cam_override if cam_override else get_viewport().get_camera_3d()
 	if not c: return
-	var p=c.global_position; sea.position=Vector3(snappedf(p.x,7.6923),-1.6,snappedf(p.z,7.6923)); rain_mat.set_shader_parameter("cam",p); rainmm.global_position=p; var need=quality>0 and (wet>0.12 or p.z>200 or absf(p.x)>430) and p.y<45.0; gset("g_refl_on",1.0 if need else 0.0); rvp.render_target_update_mode=SubViewport.UPDATE_ALWAYS if need else SubViewport.UPDATE_DISABLED
+	var p=c.global_position; sea.position=Vector3(snappedf(p.x,7.6923),-1.6,snappedf(p.z,7.6923)); rain_mat.set_shader_parameter("cam",p); rainmm.global_position=p; var need=quality>0 and (wet>0.12 or night>0.4 or p.z>200 or absf(p.x)>430) and p.y<45.0; gset("g_refl_on",1.0 if need else 0.0); rvp.render_target_update_mode=SubViewport.UPDATE_ALWAYS if need else SubViewport.UPDATE_DISABLED
 	if need:
 		var vs=get_viewport().get_visible_rect().size; var h=[0,216,320][quality]; var want=Vector2i(int(h*vs.x/vs.y),h) if vs.x>vs.y else Vector2i(h,int(h*vs.y/vs.x))
 		if rvp.size!=want: rvp.size=want

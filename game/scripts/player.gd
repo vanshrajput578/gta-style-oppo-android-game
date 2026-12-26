@@ -158,8 +158,9 @@ static func seat_in(who:Person,c:Car,i:int): # 0 driver, 1 front passenger, 2/3 
 	if i>=2: q=Vector3((0.36 if i==2 else -0.36),s.y+0.02,s.z-(0.95 if c.kind not in ["bus","coupe"] else 1.8))
 	who.position=q-Vector3(0,who.hip-0.10,0.06); who.rotation=Vector3.ZERO; who.play("drive" if i==0 else ("ride" if c.kind!="rick" else "sit"),1.0,0.0); who.reset_physics_interpolation()
 func _drive(dt):
-	if not is_instance_valid(car): car=null; g.washed(); return
+	if not is_instance_valid(car): car=null; g.world.gset("g_head",Vector4()); g.washed(); return
 	global_position=car.global_position; var c=car; var v=c.fwd_speed
+	var hz=c.global_basis.z; g.world.gset("g_head",Vector4(c.global_position.x+hz.x*c.m.dims[2]*0.5,c.global_position.y,c.global_position.z+hz.z*c.m.dims[2]*0.5,g.world.night)); g.world.gset("g_headdir",Vector3(hz.x,0,hz.z).normalized())
 	if locked or g.over: c.throttle=0; c.brake=1.0; c.steer=0; c.handbrake=true
 	else:
 		c.steer=-clampf(Inp.move.x,-1,1); var gas=Inp.on("gas"); var br=Inp.on("brake"); c.handbrake=Inp.on("hand"); c.throttle=0; c.brake=0
@@ -168,8 +169,9 @@ func _drive(dt):
 		elif br: c.throttle=-1.0
 		if Inp.on("horn"): c.horn()
 		if Inp.tap("car"):
-			if c.speed<5.5: leave_car(); return
-			Env.say("Slow down to get out")
+			var mv=c.linear_velocity; var sp=c.speed; leave_car()
+			if sp>=5.5: fall(mv*0.45+Vector3(0,2.2,0)); hurt(clampf((sp-5.5)*0.012,0.04,0.3),c.global_position) # jump out of a moving car
+			return
 	p.play("drive_l" if c.steer>0.35 else ("drive_r" if c.steer<-0.35 else "drive"),1.0,0.25); Env.save.stats.dist+=c.speed*dt; c.lights(g.world.is_dark() or g.world.rain>0.4)
 	if g.world.wet>0.4 and c.speed>9.0 and c.grounded>=3 and Engine.get_physics_frames()%(9 if Env.cfg.quality<2 else 5)==0:
 		for i in [2,3]:
@@ -178,6 +180,7 @@ func _drive(dt):
 	if c.health<=0.03: Env.say("The engine is dead. Get out and find another ride."); c.health=0.02
 	_water(dt)
 func leave_car(force:=false):
+	g.world.gset("g_head",Vector4())
 	var c=car; car=null; c.driver=null; c.can_sleep=true; c.throttle=0; c.steer=0; c.brake=1.0; c.handbrake=false; col.disabled=false; collision_layer=8; p.reparent(self,false); p.position=Vector3.ZERO; var out=c.door(-1.0); var h=Vector3(0,1.0,0); var ok=false
 	for s in [-1.0,1.0]:
 		var d=c.door(s); var q=PhysicsShapeQueryParameters3D.new(); q.shape=col.shape; q.transform=Transform3D(Basis(),d+Vector3(0,1.05,0)); q.collision_mask=1|2; q.exclude=[c.get_rid()]
